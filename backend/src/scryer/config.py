@@ -1,0 +1,23 @@
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    app_name: str = "scryer-backend"
+    app_env: str = "development"
+    log_level: str = "INFO"
+    database_url: str = "postgresql+asyncpg://scryer:scryer_dev_change_me@localhost:5432/scryer"
+    redis_url: str = "redis://localhost:6379/0"
+    cors_origins: str = (
+        "http://localhost:5173,http://127.0.0.1:5173,http://localhost:8080,http://127.0.0.1:8080"
+    )
+    health_check_timeout_seconds: float = Field(default=2.0, gt=0.0, le=10.0)
+
+    def cors_origin_list(self) -> list[str]:
+        return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
