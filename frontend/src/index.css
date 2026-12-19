@@ -1,1 +1,234 @@
 @import "tailwindcss";
+
+@theme {
+  /* Surfaces */
+  --color-canvas: #03121E;
+  --color-surface: #061C2E;
+  --color-surface-elevated: #04243C;
+  --color-surface-hover: #0B2A42;
+  --color-surface-selected: #0E3552;
+
+  /* Borders */
+  --color-border: #12334C;
+  --color-border-strong: #1E4D6E;
+
+  /* Text */
+  --color-text-primary: #E6F1F8;
+  --color-text-secondary: #9BB3C7;
+  --color-text-muted: #64829A;
+  --color-text-disabled: #3F5B73;
+
+  /* Brand / Interaction Accent */
+  --color-accent: #2B9CAE;
+  --color-accent-hover: #38B2C6;
+  --color-accent-tint: rgba(43, 156, 174, 0.16);
+
+  /* Semantic Market & Intelligence */
+  --color-up: #22C58B;
+  --color-up-tint: rgba(34, 197, 139, 0.14);
+  --color-down: #EF5350;
+  --color-down-tint: rgba(239, 83, 80, 0.14);
+  --color-fx: #60A5FA;
+  --color-fx-tint: rgba(96, 165, 250, 0.14);
+  --color-insider: #EAB308;
+  --color-insider-tint: rgba(234, 179, 8, 0.15);
+  --color-anomaly: #F97316;
+  --color-anomaly-tint: rgba(249, 115, 22, 0.16);
+  --color-stale: #D97706;
+  --color-stale-tint: rgba(217, 119, 6, 0.12);
+  --color-stale-text: #7A95AB;
+
+  /* Typography */
+  --font-sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Radius */
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+
+  /* Motion */
+  --ease-out-terminal: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--color-canvas);
+    color: var(--color-text-primary);
+    font-family: var(--font-sans);
+    color-scheme: dark;
+    margin: 0;
+    padding: 0;
+  }
+
+  ::selection {
+    background-color: var(--color-accent-tint);
+    color: var(--color-text-primary);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: -2px;
+  }
+}
+
+.num-mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* 3-zone Terminal Shell */
+.scryer-shell {
+  display: grid;
+  height: 100dvh;
+  overflow: hidden;
+  grid-template-columns: 48px minmax(0, 1fr) var(--intelligence-w, 360px);
+  grid-template-rows: 44px minmax(0, 1fr) 28px;
+  grid-template-areas:
+    "rail topbar topbar"
+    "rail main   intel"
+    "health health health";
+  background-color: var(--color-canvas);
+}
+
+.scryer-shell[data-intel-collapsed="true"] {
+  --intelligence-w: 0px;
+}
+
+.scryer-rail {
+  grid-area: rail;
+}
+
+.scryer-topbar {
+  grid-area: topbar;
+}
+
+.scryer-main {
+  grid-area: main;
+  min-width: 0;
+  min-height: 0;
+}
+
+.scryer-intel {
+  grid-area: intel;
+  min-width: 0;
+  min-height: 0;
+}
+
+.scryer-health {
+  grid-area: health;
+}
+
+/* Tablet / Laptop (< 1440px): Intelligence Panel overlays as fixed drawer */
+@media (max-width: 1439px) and (min-width: 1024px) {
+  .scryer-shell {
+    grid-template-columns: 48px minmax(0, 1fr);
+    grid-template-areas:
+      "rail topbar"
+      "rail main"
+      "health health";
+  }
+
+  .scryer-intel {
+    position: fixed;
+    top: 44px;
+    right: 0;
+    bottom: 28px;
+    width: 360px;
+    z-index: 30;
+    transform: translateX(0);
+    transition: transform 220ms var(--ease-drawer);
+  }
+
+  .scryer-shell[data-intel-collapsed="true"] .scryer-intel {
+    transform: translateX(100%);
+    pointer-events: none;
+  }
+}
+
+/* Mobile / Narrow Tablet (< 1024px): Bottom rail + full-width main/intel */
+@media (max-width: 1023px) {
+  .scryer-shell {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 44px minmax(0, 1fr) 48px 28px;
+    grid-template-areas:
+      "topbar"
+      "main"
+      "rail"
+      "health";
+  }
+
+  .scryer-intel {
+    position: fixed;
+    top: 44px;
+    right: 0;
+    bottom: 76px;
+    width: min(360px, 100vw);
+    z-index: 30;
+    transform: translateX(0);
+    transition: transform 220ms var(--ease-drawer);
+  }
+
+  .scryer-shell[data-intel-collapsed="true"] .scryer-intel {
+    transform: translateX(100%);
+    pointer-events: none;
+  }
+}
+
+/* Button press feedback */
+.btn-terminal {
+  transition: transform 120ms var(--ease-out-terminal), opacity 150ms var(--ease-out-terminal);
+}
+
+.btn-terminal:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* Cell-local tick flash */
+.tick-cell {
+  transition: background-color 350ms ease-out, color 200ms ease-out;
+}
+
+.tick-cell[data-flash="up"] {
+  background-color: var(--color-up-tint);
+}
+
+.tick-cell[data-flash="down"] {
+  background-color: var(--color-down-tint);
+}
+
+/* Hover only on fine pointer devices */
+@media (hover: hover) and (pointer: fine) {
+  .hover-surface:hover:not(:disabled) {
+    background-color: var(--color-surface-hover);
+  }
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .scryer-intel {
+    transition: opacity 150ms ease;
+    transform: none !important;
+  }
+
+  .scryer-shell[data-intel-collapsed="true"] .scryer-intel {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .btn-terminal,
+  .btn-terminal:active:not(:disabled) {
+    transition: opacity 150ms ease;
+    transform: none;
+  }
+
+  .tick-cell {
+    transition: color 200ms ease;
+  }
+
+  .tick-cell[data-flash="up"],
+  .tick-cell[data-flash="down"] {
+    background-color: transparent;
+  }
+}

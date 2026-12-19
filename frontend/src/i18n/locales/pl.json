@@ -1,0 +1,99 @@
+{
+  "app": {
+    "name": "Scryer",
+    "subtitle": "Terminal Wywiadu Rynkowego 24/7"
+  },
+  "nav": {
+    "terminal": "Terminal",
+    "portfolio": "Portfel",
+    "riskLab": "Laboratorium Ryzyka",
+    "secRadar": "Radar SEC",
+    "anomalies": "Anomalie",
+    "research": "Analizy AI",
+    "health": "Stan Systemu",
+    "comingInV2": "{{label}} (planowane w v2)",
+    "comingInV3": "{{label}} (planowane w v3)"
+  },
+  "topbar": {
+    "symbolLabel": "Instrument",
+    "selectSymbolAria": "Wybierz instrument",
+    "sessionCrypto247": "KRYPTO 24/7",
+    "intervalGroupAria": "Interwał wykresu",
+    "toggleIntelPanel": "Przełącz panel wywiadu",
+    "collapseIntelPanel": "Zwiń panel wywiadu",
+    "expandIntelPanel": "Rozwiń panel wywiadu",
+    "change24hLabel": "Sesja"
+  },
+  "chart": {
+    "loading": "Ładowanie historii rynku…",
+    "emptyTitle": "Brak historii świec",
+    "emptySubtitle": "Oczekiwanie na backfill Binance dla {{symbol}} ({{interval}}).",
+    "retry": "Ponów",
+    "ohlcOpen": "O",
+    "ohlcHigh": "H",
+    "ohlcLow": "L",
+    "ohlcClose": "C",
+    "volume": "Wol.",
+    "staleWarning": "Opóźnienie feedu — wyświetlanie ostatniej znanej świecy",
+    "liveAriaLabel": "Wykres świecowy {{symbol}} {{interval}}"
+  },
+  "dock": {
+    "title": "Dolny Dock Roboczy",
+    "v1SlotLabel": "v1.A Pipeline Krypto Na Żywo",
+    "portfolioSlot": "Demo Portfel i Atrybucja FX (v1.B)",
+    "riskSlot": "Ryzyko, VaR i Stress Lab (v2)",
+    "slotDescription": "Slot architektoniczny zarezerwowany na księgowość portfela, wielowalutową atrybucję FX oraz analizę ryzyka."
+  },
+  "intel": {
+    "title": "Wywiad Rynkowy",
+    "closeDrawer": "Zamknij panel wywiadu",
+    "tabs": {
+      "watchlist": "Obserwowane",
+      "fx": "FX",
+      "sec": "SEC",
+      "ai": "AI"
+    },
+    "tabDisabledTooltip": "{{label}} będzie dostępne w kolejnej wersji",
+    "watchlist": {
+      "headerSymbol": "Symbol",
+      "headerPrice": "Ostatnia cena",
+      "headerChange": "Świeca %",
+      "headerStatus": "Feed",
+      "empty": "Brak aktywnych instrumentów",
+      "loading": "Ładowanie listy…",
+      "sourceLabel": "Binance Spot"
+    }
+  },
+  "status": {
+    "feed": {
+      "LIVE": "NA ŻYWO",
+      "RECONNECTING": "ŁĄCZENIE",
+      "STALE": "NIEAKTUALNE"
+    },
+    "wsPrefix": "WS",
+    "dbLabel": "TimescaleDB",
+    "redisLabel": "Redis",
+    "depUp": "OK",
+    "depDown": "AWARIA",
+    "depChecking": "SPR",
+    "lastTickLabel": "Ostatni tick",
+    "noTickYet": "—",
+    "latencyMs": "{{ms}}ms",
+    "timezoneLabel": "Strefa czasu",
+    "tzUtc": "UTC",
+    "tzLocal": "Lokalny",
+    "languageLabel": "Język",
+    "langEn": "EN",
+    "langPl": "PL",
+    "healthError": "Błąd odczytu stanu"
+  },
+  "errors": {
+    "ERR_INSTRUMENT_NOT_FOUND": "Instrument {{symbol}} nie istnieje lub jest nieaktywny.",
+    "ERR_INVALID_INTERVAL": "Wybrano nieobsługiwany interwał świec.",
+    "ERR_VALIDATION_FAILED": "Nieprawidłowe parametry żądania.",
+    "ERR_HTTP_ERROR": "Serwer zwrócił kod HTTP {{status}}.",
+    "ERR_INTERNAL_SERVER_ERROR": "Wewnętrzny błąd serwera podczas ładowania danych rynku.",
+    "ERR_NETWORK": "Błąd połączenia sieciowego. Sprawdź dostępność backendu.",
+    "ERR_UNKNOWN": "Wystąpił nieoczekiwany błąd."
+  }
+}

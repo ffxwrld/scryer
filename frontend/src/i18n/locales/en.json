@@ -1,0 +1,99 @@
+{
+  "app": {
+    "name": "Scryer",
+    "subtitle": "24/7 Market Intelligence Terminal"
+  },
+  "nav": {
+    "terminal": "Terminal",
+    "portfolio": "Portfolio",
+    "riskLab": "Risk Lab",
+    "secRadar": "SEC Radar",
+    "anomalies": "Anomalies",
+    "research": "Research",
+    "health": "System Health",
+    "comingInV2": "{{label}} (planned for v2)",
+    "comingInV3": "{{label}} (planned for v3)"
+  },
+  "topbar": {
+    "symbolLabel": "Instrument",
+    "selectSymbolAria": "Select instrument",
+    "sessionCrypto247": "24/7 CRYPTO",
+    "intervalGroupAria": "Chart timeframe",
+    "toggleIntelPanel": "Toggle intelligence panel",
+    "collapseIntelPanel": "Collapse intelligence panel",
+    "expandIntelPanel": "Expand intelligence panel",
+    "change24hLabel": "Session"
+  },
+  "chart": {
+    "loading": "Loading market history…",
+    "emptyTitle": "No candle history available",
+    "emptySubtitle": "Waiting for Binance backfill for {{symbol}} ({{interval}}).",
+    "retry": "Retry",
+    "ohlcOpen": "O",
+    "ohlcHigh": "H",
+    "ohlcLow": "L",
+    "ohlcClose": "C",
+    "volume": "Vol",
+    "staleWarning": "Feed delayed — displaying last known bar",
+    "liveAriaLabel": "{{symbol}} {{interval}} candlestick chart"
+  },
+  "dock": {
+    "title": "Workspace Dock",
+    "v1SlotLabel": "v1.A Live Crypto Pipeline",
+    "portfolioSlot": "Demo Portfolio & FX Attribution (v1.B)",
+    "riskSlot": "Risk, VaR & Stress Lab (v2)",
+    "slotDescription": "Architectural slot reserved for portfolio accounting, multi-currency FX attribution, and risk analytics."
+  },
+  "intel": {
+    "title": "Intelligence",
+    "closeDrawer": "Close intelligence panel",
+    "tabs": {
+      "watchlist": "Watchlist",
+      "fx": "FX",
+      "sec": "SEC",
+      "ai": "AI"
+    },
+    "tabDisabledTooltip": "{{label}} unlocks in a later release",
+    "watchlist": {
+      "headerSymbol": "Symbol",
+      "headerPrice": "Last Price",
+      "headerChange": "Bar %",
+      "headerStatus": "Feed",
+      "empty": "No active instruments",
+      "loading": "Loading watchlist…",
+      "sourceLabel": "Binance Spot"
+    }
+  },
+  "status": {
+    "feed": {
+      "LIVE": "LIVE",
+      "RECONNECTING": "RECONNECTING",
+      "STALE": "STALE"
+    },
+    "wsPrefix": "WS",
+    "dbLabel": "TimescaleDB",
+    "redisLabel": "Redis",
+    "depUp": "OK",
+    "depDown": "DOWN",
+    "depChecking": "CHK",
+    "lastTickLabel": "Last tick",
+    "noTickYet": "—",
+    "latencyMs": "{{ms}}ms",
+    "timezoneLabel": "Timezone",
+    "tzUtc": "UTC",
+    "tzLocal": "Local",
+    "languageLabel": "Language",
+    "langEn": "EN",
+    "langPl": "PL",
+    "healthError": "Health check failed"
+  },
+  "errors": {
+    "ERR_INSTRUMENT_NOT_FOUND": "Instrument {{symbol}} was not found or is inactive.",
+    "ERR_INVALID_INTERVAL": "Unsupported candle interval selected.",
+    "ERR_VALIDATION_FAILED": "Request validation failed.",
+    "ERR_HTTP_ERROR": "Server returned HTTP status {{status}}.",
+    "ERR_INTERNAL_SERVER_ERROR": "Internal server error while loading market data.",
+    "ERR_NETWORK": "Network connection failed. Check backend availability.",
+    "ERR_UNKNOWN": "Unexpected error occurred."
+  }
+}

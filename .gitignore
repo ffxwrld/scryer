@@ -30,6 +30,10 @@ npm-debug.log*
 *.key
 *.dump
 
+# Local-only planning docs
+docs/SPEC.md
+docs/DESIGN.md
+
 # OS & editors
 .DS_Store
 *.swp
