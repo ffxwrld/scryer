@@ -18,6 +18,7 @@
     "symbolLabel": "Instrument",
     "selectSymbolAria": "Select instrument",
     "sessionCrypto247": "24/7 CRYPTO",
+    "sessionEquity": "US EQUITY",
     "intervalGroupAria": "Chart timeframe",
     "toggleIntelPanel": "Toggle intelligence panel",
     "collapseIntelPanel": "Collapse intelligence panel",
@@ -27,7 +28,7 @@
   "chart": {
     "loading": "Loading market history…",
     "emptyTitle": "No candle history available",
-    "emptySubtitle": "Waiting for Binance backfill for {{symbol}} ({{interval}}).",
+    "emptySubtitle": "Waiting for market data backfill for {{symbol}} ({{interval}}).",
     "retry": "Retry",
     "ohlcOpen": "O",
     "ohlcHigh": "H",
@@ -43,6 +44,65 @@
     "portfolioSlot": "Demo Portfolio & FX Attribution (v1.B)",
     "riskSlot": "Risk, VaR & Stress Lab (v2)",
     "slotDescription": "Architectural slot reserved for portfolio accounting, multi-currency FX attribution, and risk analytics."
+  },
+  "portfolio": {
+    "title": "Demo Portfolio",
+    "dockAriaLabel": "Demo portfolio summary and positions",
+    "baseBadge": "BASE {{currency}}",
+    "asOfLabel": "As of",
+    "staleBadge": "STALE",
+    "staleBanner": "One or more held positions use delayed market quotes.",
+    "loading": "Loading portfolio valuation…",
+    "emptyTitle": "No open positions",
+    "emptySubtitle": "The demo portfolio currently has no open holdings to value.",
+    "retry": "Retry",
+    "kpi": {
+      "totalValue": "Total Value",
+      "totalPnl": "Total P&L",
+      "assetPnl": "Asset P&L",
+      "fxImpact": "FX Impact",
+      "fees": "Fees",
+      "maxDrawdown": "Max Drawdown",
+      "annualizedVolatility": "Ann. Volatility"
+    },
+    "columns": {
+      "symbol": "Symbol",
+      "qty": "Qty",
+      "avgEntry": "Avg Entry",
+      "currentPrice": "Last Price",
+      "marketValue": "Value ({{currency}})",
+      "weight": "Weight",
+      "assetPnl": "Asset P&L",
+      "fxImpact": "FX Impact",
+      "totalPnl": "Total P&L"
+    },
+    "assetClass": {
+      "equity": "EQUITY",
+      "crypto": "CRYPTO",
+      "fx": "FX"
+    }
+  },
+  "fx": {
+    "title": "NBP FX Rates",
+    "tableAriaLabel": "Official NBP reference exchange rates",
+    "loading": "Loading FX rates…",
+    "emptyTitle": "No FX rates available",
+    "emptySubtitle": "Waiting for NBP Table A exchange rate synchronization.",
+    "retry": "Retry",
+    "staleBadge": "STALE",
+    "sourceNbp": "NBP Table A",
+    "baseCurrencyLabel": "Base: {{currency}}",
+    "columns": {
+      "pair": "Pair",
+      "rate": "Rate",
+      "source": "Source",
+      "updated": "Updated",
+      "status": "Status"
+    },
+    "status": {
+      "fresh": "OK",
+      "stale": "STALE"
+    }
   },
   "intel": {
     "title": "Intelligence",
@@ -61,10 +121,25 @@
       "headerStatus": "Feed",
       "empty": "No active instruments",
       "loading": "Loading watchlist…",
-      "sourceLabel": "Binance Spot"
+      "sourceLabel": "Binance Spot",
+      "sources": {
+        "binance": "Binance Spot",
+        "yahoo": "Yahoo / Stooq",
+        "stooq": "Stooq Daily",
+        "equity": "Yahoo / Stooq",
+        "crypto": "Binance Spot",
+        "fx": "NBP Table A"
+      }
     }
   },
   "status": {
+    "systemLabel": "System",
+    "sysState": {
+      "OK": "OK",
+      "DEGRADED": "DEGRADED",
+      "DOWN": "DOWN",
+      "CHECKING": "CHK"
+    },
     "feed": {
       "LIVE": "LIVE",
       "RECONNECTING": "RECONNECTING",
@@ -85,15 +160,49 @@
     "languageLabel": "Language",
     "langEn": "EN",
     "langPl": "PL",
-    "healthError": "Health check failed"
+    "healthError": "Health check failed",
+    "popover": {
+      "title": "System Health 24/7",
+      "closeAria": "Close system health panel",
+      "uptime": "Uptime",
+      "wsConnections": "WS Connections",
+      "infrastructure": "Infrastructure",
+      "workers": "24/7 Workers",
+      "colWorker": "Worker",
+      "colStatus": "Status",
+      "colLastSuccess": "Last Success",
+      "colStaleness": "Staleness",
+      "colErrors": "Errors",
+      "unavailable": "Telemetry unavailable",
+      "errorsCount": "{{value}}x",
+      "durationDays": "{{value}}d",
+      "durationHours": "{{value}}h",
+      "durationMinutes": "{{value}}m",
+      "durationSeconds": "{{value}}s"
+    },
+    "workers": {
+      "binance_ws": "Binance Spot WS",
+      "equity_feed": "Equity Feed",
+      "nbp_fx": "NBP FX Rates"
+    }
   },
   "errors": {
     "ERR_INSTRUMENT_NOT_FOUND": "Instrument {{symbol}} was not found or is inactive.",
     "ERR_INVALID_INTERVAL": "Unsupported candle interval selected.",
     "ERR_VALIDATION_FAILED": "Request validation failed.",
+    "ERR_PORTFOLIO_NOT_FOUND": "Demo portfolio was not found.",
+    "ERR_FX_RATE_UNAVAILABLE": "Required FX rate ({{pair}}) is not available yet.",
+    "ERR_MARKET_DATA_UNAVAILABLE": "Market price data is not available yet for {{symbols}}.",
     "ERR_HTTP_ERROR": "Server returned HTTP status {{status}}.",
     "ERR_INTERNAL_SERVER_ERROR": "Internal server error while loading market data.",
     "ERR_NETWORK": "Network connection failed. Check backend availability.",
-    "ERR_UNKNOWN": "Unexpected error occurred."
+    "ERR_UNKNOWN": "Unexpected error occurred.",
+    "ERR_DB_UNAVAILABLE": "TimescaleDB probe failed.",
+    "ERR_REDIS_UNAVAILABLE": "Redis probe failed.",
+    "ERR_BINANCE_WS_DISCONNECTED": "Binance WebSocket stream disconnected.",
+    "ERR_EQUITY_FEED_FETCH_FAILED": "All equity feed symbols failed to sync.",
+    "ERR_EQUITY_WORKER_FAILED": "Equity feed worker terminated unexpectedly.",
+    "ERR_NBP_FX_FETCH_FAILED": "NBP FX rate fetch failed.",
+    "ERR_NBP_FX_WORKER_FAILED": "NBP FX worker terminated unexpectedly."
   }
 }

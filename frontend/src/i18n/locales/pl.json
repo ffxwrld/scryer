@@ -18,6 +18,7 @@
     "symbolLabel": "Instrument",
     "selectSymbolAria": "Wybierz instrument",
     "sessionCrypto247": "KRYPTO 24/7",
+    "sessionEquity": "AKCJE US",
     "intervalGroupAria": "Interwał wykresu",
     "toggleIntelPanel": "Przełącz panel wywiadu",
     "collapseIntelPanel": "Zwiń panel wywiadu",
@@ -27,7 +28,7 @@
   "chart": {
     "loading": "Ładowanie historii rynku…",
     "emptyTitle": "Brak historii świec",
-    "emptySubtitle": "Oczekiwanie na backfill Binance dla {{symbol}} ({{interval}}).",
+    "emptySubtitle": "Oczekiwanie na dane rynkowe dla {{symbol}} ({{interval}}).",
     "retry": "Ponów",
     "ohlcOpen": "O",
     "ohlcHigh": "H",
@@ -43,6 +44,65 @@
     "portfolioSlot": "Demo Portfel i Atrybucja FX (v1.B)",
     "riskSlot": "Ryzyko, VaR i Stress Lab (v2)",
     "slotDescription": "Slot architektoniczny zarezerwowany na księgowość portfela, wielowalutową atrybucję FX oraz analizę ryzyka."
+  },
+  "portfolio": {
+    "title": "Portfel Demo",
+    "dockAriaLabel": "Podsumowanie portfela demo i pozycje",
+    "baseBadge": "BAZA {{currency}}",
+    "asOfLabel": "Stan na",
+    "staleBadge": "OPÓŹNIONE",
+    "staleBanner": "Co najmniej jedna pozycja korzysta z opóźnionego notowania.",
+    "loading": "Ładowanie wyceny portfela…",
+    "emptyTitle": "Brak otwartych pozycji",
+    "emptySubtitle": "Portfel demo nie posiada obecnie otwartych pozycji do wyceny.",
+    "retry": "Ponów",
+    "kpi": {
+      "totalValue": "Wartość portfela",
+      "totalPnl": "Zysk/Strata (P&L)",
+      "assetPnl": "Wynik aktywa",
+      "fxImpact": "Wpływ FX",
+      "fees": "Prowizje",
+      "maxDrawdown": "Max Drawdown",
+      "annualizedVolatility": "Zmienność roczna"
+    },
+    "columns": {
+      "symbol": "Symbol",
+      "qty": "Ilość",
+      "avgEntry": "Śr. zakup",
+      "currentPrice": "Ostatnia cena",
+      "marketValue": "Wartość ({{currency}})",
+      "weight": "Udział",
+      "assetPnl": "Wynik aktywa",
+      "fxImpact": "Wpływ FX",
+      "totalPnl": "P&L łącznie"
+    },
+    "assetClass": {
+      "equity": "AKCJE",
+      "crypto": "KRYPTO",
+      "fx": "FX"
+    }
+  },
+  "fx": {
+    "title": "Kursy FX NBP",
+    "tableAriaLabel": "Oficjalne kursy referencyjne NBP",
+    "loading": "Ładowanie kursów FX…",
+    "emptyTitle": "Brak kursów FX",
+    "emptySubtitle": "Oczekiwanie na synchronizację tabeli A kursów NBP.",
+    "retry": "Ponów",
+    "staleBadge": "OPÓŹNIONE",
+    "sourceNbp": "NBP Tabela A",
+    "baseCurrencyLabel": "Baza: {{currency}}",
+    "columns": {
+      "pair": "Para",
+      "rate": "Kurs",
+      "source": "Źródło",
+      "updated": "Aktualizacja",
+      "status": "Stan"
+    },
+    "status": {
+      "fresh": "OK",
+      "stale": "OPÓŹN."
+    }
   },
   "intel": {
     "title": "Wywiad Rynkowy",
@@ -61,10 +121,25 @@
       "headerStatus": "Feed",
       "empty": "Brak aktywnych instrumentów",
       "loading": "Ładowanie listy…",
-      "sourceLabel": "Binance Spot"
+      "sourceLabel": "Binance Spot",
+      "sources": {
+        "binance": "Binance Spot",
+        "yahoo": "Yahoo / Stooq",
+        "stooq": "Stooq Dzienny",
+        "equity": "Yahoo / Stooq",
+        "crypto": "Binance Spot",
+        "fx": "NBP Tabela A"
+      }
     }
   },
   "status": {
+    "systemLabel": "System",
+    "sysState": {
+      "OK": "OK",
+      "DEGRADED": "OGRANICZONY",
+      "DOWN": "AWARIA",
+      "CHECKING": "SPR"
+    },
     "feed": {
       "LIVE": "NA ŻYWO",
       "RECONNECTING": "ŁĄCZENIE",
@@ -85,15 +160,49 @@
     "languageLabel": "Język",
     "langEn": "EN",
     "langPl": "PL",
-    "healthError": "Błąd odczytu stanu"
+    "healthError": "Błąd odczytu stanu",
+    "popover": {
+      "title": "Stan Systemu 24/7",
+      "closeAria": "Zamknij panel stanu systemu",
+      "uptime": "Czas pracy",
+      "wsConnections": "Połączenia WS",
+      "infrastructure": "Infrastruktura",
+      "workers": "Workery 24/7",
+      "colWorker": "Worker",
+      "colStatus": "Stan",
+      "colLastSuccess": "Ostatni sukces",
+      "colStaleness": "Opóźnienie",
+      "colErrors": "Błędy",
+      "unavailable": "Telemetria niedostępna",
+      "errorsCount": "{{value}}x",
+      "durationDays": "{{value}}d",
+      "durationHours": "{{value}}g",
+      "durationMinutes": "{{value}}m",
+      "durationSeconds": "{{value}}s"
+    },
+    "workers": {
+      "binance_ws": "Binance Spot WS",
+      "equity_feed": "Dane Akcji",
+      "nbp_fx": "Kursy FX NBP"
+    }
   },
   "errors": {
     "ERR_INSTRUMENT_NOT_FOUND": "Instrument {{symbol}} nie istnieje lub jest nieaktywny.",
     "ERR_INVALID_INTERVAL": "Wybrano nieobsługiwany interwał świec.",
     "ERR_VALIDATION_FAILED": "Nieprawidłowe parametry żądania.",
+    "ERR_PORTFOLIO_NOT_FOUND": "Portfel demo nie został znaleziony.",
+    "ERR_FX_RATE_UNAVAILABLE": "Wymagany kurs FX ({{pair}}) nie jest jeszcze dostępny.",
+    "ERR_MARKET_DATA_UNAVAILABLE": "Dane cenowe dla {{symbols}} nie są jeszcze dostępne.",
     "ERR_HTTP_ERROR": "Serwer zwrócił kod HTTP {{status}}.",
     "ERR_INTERNAL_SERVER_ERROR": "Wewnętrzny błąd serwera podczas ładowania danych rynku.",
     "ERR_NETWORK": "Błąd połączenia sieciowego. Sprawdź dostępność backendu.",
-    "ERR_UNKNOWN": "Wystąpił nieoczekiwany błąd."
+    "ERR_UNKNOWN": "Wystąpił nieoczekiwany błąd.",
+    "ERR_DB_UNAVAILABLE": "Test połączenia TimescaleDB nie powiódł się.",
+    "ERR_REDIS_UNAVAILABLE": "Test połączenia Redis nie powiódł się.",
+    "ERR_BINANCE_WS_DISCONNECTED": "Strumień WebSocket Binance został rozłączony.",
+    "ERR_EQUITY_FEED_FETCH_FAILED": "Synchronizacja wszystkich symboli akcji nie powiodła się.",
+    "ERR_EQUITY_WORKER_FAILED": "Worker danych akcji zakończył pracę niespodziewanie.",
+    "ERR_NBP_FX_FETCH_FAILED": "Pobranie kursów FX NBP nie powiodło się.",
+    "ERR_NBP_FX_WORKER_FAILED": "Worker kursów FX NBP zakończył pracę niespodziewanie."
   }
 }

@@ -1,0 +1,89 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend (lint, typecheck, OpenAPI, pytest)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up uv and Python 3.12
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+          enable-cache: true
+          cache-dependency-glob: "backend/uv.lock"
+
+      - name: Install dependencies
+        run: uv sync --locked
+
+      - name: Run Ruff lint
+        run: uv run ruff check .
+
+      - name: Run Ruff format check
+        run: uv run ruff format --check .
+
+      - name: Run mypy
+        run: uv run mypy src tests
+
+      - name: Export OpenAPI schema
+        run: uv run python scripts/export_openapi.py --output /tmp/scryer-openapi.json
+
+      - name: Run pytest (with Testcontainers)
+        run: uv run pytest -v
+
+  frontend:
+    name: Frontend (typecheck, test, build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22.14
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22.14"
+          cache: "npm"
+          cache-dependency-path: "frontend/package-lock.json"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run TypeScript typecheck
+        run: npm run typecheck
+
+      - name: Run Vitest suite
+        run: npm run test
+
+      - name: Build production bundle
+        run: npm run build
+
+  infra:
+    name: Infra (Docker Compose config validation)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate base Compose config
+        run: docker compose -f infra/docker-compose.yml config -q
+
+      - name: Validate production Compose config (Caddy mode)
+        run: docker compose --env-file infra/.env.prod.example -f infra/docker-compose.yml -f infra/docker-compose.prod.yml config -q
+
+      - name: Validate production Compose config (Cloudflare Tunnel mode)
+        run: docker compose --env-file infra/.env.prod.example -f infra/docker-compose.yml -f infra/docker-compose.prod.yml --profile cloudflare config -q

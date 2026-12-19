@@ -1,5 +1,6 @@
 import asyncio
 import json
+import math
 import random
 import time
 from contextlib import suppress
@@ -16,13 +17,35 @@ _CLIENT_QUEUE_MAXSIZE = 100
 _REDIS_KLINE_PATTERN = "market:kline:*"
 
 
+def _coerce_finite_timestamp(raw: object, fallback: int) -> int:
+    if isinstance(raw, bool) or not isinstance(raw, int | float):
+        return fallback
+    if isinstance(raw, float) and not math.isfinite(raw):
+        return fallback
+    try:
+        return int(raw)
+    except (OverflowError, ValueError):
+        return fallback
+
+
 class MarketWsHub:
-    def __init__(self, redis_client: Redis, settings: Settings) -> None:
+    def __init__(
+        self,
+        redis_client: Redis,
+        settings: Settings,
+        equity_symbols: set[str] | None = None,
+    ) -> None:
         self._redis = redis_client
         self._settings = settings
+        self._equity_symbols: set[str] = (
+            {s.strip().upper() for s in equity_symbols if s.strip()}
+            if equity_symbols is not None
+            else set(settings.tracked_equity_symbol_list())
+        )
         self._clients: dict[str, set[asyncio.Queue[str]]] = {}
         self._last_tick_time: dict[str, int] = {}
         self._last_tick_mono: dict[str, float] = {}
+        self._last_candle_time: dict[str, int] = {}
         self._symbol_status: dict[str, FeedStatus] = {}
         self._last_heartbeat_mono: dict[str, float] = {}
         self._subscribed_event = asyncio.Event()
@@ -50,8 +73,21 @@ class MarketWsHub:
             await asyncio.gather(*self._tasks, return_exceptions=True)
         self._tasks.clear()
 
+    @property
+    def active_connections(self) -> int:
+        return sum(len(queues) for queues in self._clients.values())
+
     def get_status(self, symbol: str) -> FeedStatus:
         normalized = symbol.strip().upper()
+        if normalized in self._equity_symbols:
+            last_candle_time = self._last_candle_time.get(normalized)
+            if last_candle_time is None:
+                return "STALE"
+            threshold_seconds = self._settings.equity_stale_threshold_hours * 3600.0
+            if (time.time() - last_candle_time) < threshold_seconds:
+                return "LIVE"
+            return "STALE"
+
         last_mono = self._last_tick_mono.get(normalized)
         if last_mono is None:
             return "STALE"
@@ -128,24 +164,29 @@ class MarketWsHub:
 
         candle = parsed.get("candle")
         tick_time_raw = parsed.get("server_time")
-        if tick_time_raw is None and isinstance(candle, dict):
-            tick_time_raw = candle.get("time")
+        candle_time_raw = candle.get("time") if isinstance(candle, dict) else None
+        if tick_time_raw is None:
+            tick_time_raw = candle_time_raw
+        if candle_time_raw is None:
+            candle_time_raw = tick_time_raw
 
-        tick_time = (
-            int(tick_time_raw) if isinstance(tick_time_raw, int | float) else int(time.time())
-        )
+        now_unix = int(time.time())
+        tick_time = _coerce_finite_timestamp(tick_time_raw, now_unix)
+        candle_time = _coerce_finite_timestamp(candle_time_raw, tick_time)
         now_mono = time.monotonic()
 
         self._last_tick_time[symbol] = tick_time
         self._last_tick_mono[symbol] = now_mono
+        self._last_candle_time[symbol] = candle_time
 
         self._broadcast(symbol, raw_data)
 
+        current_status = self.get_status(symbol)
         previous_status = self._symbol_status.get(symbol)
-        if previous_status != "LIVE":
-            self._symbol_status[symbol] = "LIVE"
+        if previous_status != current_status:
+            self._symbol_status[symbol] = current_status
             self._last_heartbeat_mono[symbol] = now_mono
-            self._broadcast(symbol, self._build_heartbeat_json(symbol, "LIVE"))
+            self._broadcast(symbol, self._build_heartbeat_json(symbol, current_status))
 
     async def _run_redis_subscriber(self, stop_event: asyncio.Event) -> None:
         backoff = 1.0

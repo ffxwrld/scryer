@@ -97,6 +97,139 @@ function formatDecimalString(
   return `${signPrefix}${intFormatted}${decimal}${fracPart}`;
 }
 
+function formatSignedDecimalParts(
+  raw: string,
+  locale: string,
+  decimals: number,
+  signed: boolean,
+): { formatted: string; isZero: boolean; isNegative: boolean } | null {
+  const normalizedInput = raw.trim();
+  const match = DECIMAL_RE.exec(normalizedInput);
+  if (!match) {
+    return null;
+  }
+
+  const isNegativeRaw = match[1] === '-';
+  const intDigits = match[2] ?? '0';
+  const fracDigits = match[3] ?? '';
+  const bcp47 = normalizeLocale(locale);
+  const clampedDecimals = Math.max(0, Math.min(8, decimals));
+
+  const { intPart, fracPart } = roundDecimalParts(intDigits, fracDigits, clampedDecimals);
+  const intFormatted = new Intl.NumberFormat(bcp47, { useGrouping: true }).format(intPart);
+  const { decimal } = getLocaleSeparators(bcp47);
+
+  const isZero = intPart === 0n && /^0*$/.test(fracPart);
+  const isNegative = isNegativeRaw && !isZero;
+
+  let signPrefix = '';
+  if (isNegative) {
+    signPrefix = '\u2212';
+  } else if (signed) {
+    signPrefix = '+';
+  }
+
+  const numberPart =
+    clampedDecimals === 0 ? intFormatted : `${intFormatted}${decimal}${fracPart}`;
+
+  return {
+    formatted: `${signPrefix}${numberPart}`,
+    isZero,
+    isNegative,
+  };
+}
+
+export function formatCurrencyAmount(
+  value: string,
+  currency: string,
+  locale: string,
+  decimals = 2,
+): string {
+  const result = formatSignedDecimalParts(value, locale, decimals, false);
+  if (!result) {
+    return '—';
+  }
+  const code = currency.trim().toUpperCase();
+  return code ? `${result.formatted} ${code}` : result.formatted;
+}
+
+export function formatSignedCurrency(
+  value: string,
+  currency: string,
+  locale: string,
+  decimals = 2,
+): string {
+  const result = formatSignedDecimalParts(value, locale, decimals, true);
+  if (!result) {
+    return '—';
+  }
+  const code = currency.trim().toUpperCase();
+  return code ? `${result.formatted} ${code}` : result.formatted;
+}
+
+export function formatQuantity(value: string, locale: string, maxDecimals = 8): string {
+  const normalizedInput = value.trim();
+  const match = DECIMAL_RE.exec(normalizedInput);
+  if (!match) {
+    return '—';
+  }
+
+  const isNegativeRaw = match[1] === '-';
+  const intDigits = match[2] ?? '0';
+  const fracDigits = match[3] ?? '';
+  const bcp47 = normalizeLocale(locale);
+  const clampedMax = Math.max(0, Math.min(8, maxDecimals));
+
+  const { intPart, fracPart } = roundDecimalParts(intDigits, fracDigits, clampedMax);
+  const trimmedFrac = fracPart.replace(/0+$/, '');
+  const intFormatted = new Intl.NumberFormat(bcp47, { useGrouping: true }).format(intPart);
+  const { decimal } = getLocaleSeparators(bcp47);
+
+  const isZero = intPart === 0n && trimmedFrac.length === 0;
+  const signPrefix = isNegativeRaw && !isZero ? '\u2212' : '';
+
+  if (trimmedFrac.length === 0) {
+    return `${signPrefix}${intFormatted}`;
+  }
+  return `${signPrefix}${intFormatted}${decimal}${trimmedFrac}`;
+}
+
+export function signOfDecimalString(raw: string | null | undefined): -1 | 0 | 1 | null {
+  if (!raw) {
+    return null;
+  }
+  const match = DECIMAL_RE.exec(raw.trim());
+  if (!match) {
+    return null;
+  }
+  const isNegative = match[1] === '-';
+  const intPart = BigInt(match[2] ?? '0');
+  const fracStr = match[3] ?? '';
+  const hasNonZeroFrac = /[1-9]/.test(fracStr);
+  if (intPart === 0n && !hasNonZeroFrac) {
+    return 0;
+  }
+  return isNegative ? -1 : 1;
+}
+
+export function compareDecimalStrings(a: string, b: string): -1 | 0 | 1 | null {
+  const ma = DECIMAL_RE.exec(a.trim());
+  const mb = DECIMAL_RE.exec(b.trim());
+  if (!ma || !mb) {
+    return null;
+  }
+  const fracA = ma[3] ?? '';
+  const fracB = mb[3] ?? '';
+  const scale = Math.max(fracA.length, fracB.length);
+  const scaledA =
+    (ma[1] === '-' ? -1n : 1n) * BigInt(`${ma[2] ?? '0'}${fracA.padEnd(scale, '0')}`);
+  const scaledB =
+    (mb[1] === '-' ? -1n : 1n) * BigInt(`${mb[2] ?? '0'}${fracB.padEnd(scale, '0')}`);
+  if (scaledA < scaledB) return -1;
+  if (scaledA > scaledB) return 1;
+  return 0;
+}
+
 export function formatPrice(value: string, locale: string, decimals?: number): string {
   return formatDecimalString(value, locale, decimals, 8);
 }
@@ -122,26 +255,23 @@ export function formatVolume(value: string, locale: string): string {
 }
 
 export function formatPercent(value: string | number, locale: string): string {
-  if (typeof value === 'string' && value.trim() === '') {
-    return '—';
-  }
-  const numeric = typeof value === 'number' ? value : Number(value.trim());
-  if (!Number.isFinite(numeric)) {
-    return '—';
+  let raw: string;
+  if (typeof value === 'number') {
+    if (!Number.isFinite(value)) {
+      return '—';
+    }
+    raw = Object.is(value, -0)
+      ? '0'
+      : new Intl.NumberFormat('en-US', {
+          useGrouping: false,
+          maximumFractionDigits: 12,
+        }).format(value);
+  } else {
+    raw = value;
   }
 
-  const bcp47 = normalizeLocale(locale);
-  const formatter = new Intl.NumberFormat(bcp47, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-  const zeroFormatted = formatter.format(0);
-  const absFormatted = formatter.format(Math.abs(numeric));
-
-  if (absFormatted === zeroFormatted || numeric > 0) {
-    return `+${absFormatted}%`;
-  }
-  return `\u2212${absFormatted}%`;
+  const result = formatSignedDecimalParts(raw, locale, 2, true);
+  return result ? `${result.formatted}%` : '—';
 }
 
 export function formatTimestamp(

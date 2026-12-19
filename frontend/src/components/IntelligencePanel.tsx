@@ -1,7 +1,11 @@
+import { useState } from 'react';
 import { X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import type { ApiErrorState } from '../hooks/usePortfolioSummary';
 import { formatPercent, formatPrice } from '../lib/formatters';
-import type { FeedStatus, InstrumentDTO } from '../types/market';
+import type { FeedStatus, InstrumentDTO, TimezoneMode } from '../types/market';
+import type { FxLatestResponse } from '../types/portfolio';
+import { FxRatesTab } from './FxRatesTab';
 
 export interface WatchlistQuote {
   price: string | null;
@@ -14,8 +18,13 @@ export interface IntelligencePanelProps {
   loadingInstruments: boolean;
   activeSymbol: string;
   quotesBySymbol: Record<string, WatchlistQuote>;
+  fxData?: FxLatestResponse | null;
+  fxLoading?: boolean;
+  fxError?: ApiErrorState | null;
+  timezoneMode?: TimezoneMode;
   onSelectSymbol: (symbol: string) => void;
   onCloseDrawer: () => void;
+  onRetryFx?: () => void;
 }
 
 interface IntelTab {
@@ -26,7 +35,7 @@ interface IntelTab {
 
 const INTEL_TABS: readonly IntelTab[] = [
   { id: 'watchlist', labelKey: 'intel.tabs.watchlist', enabled: true },
-  { id: 'fx', labelKey: 'intel.tabs.fx', enabled: false },
+  { id: 'fx', labelKey: 'intel.tabs.fx', enabled: true },
   { id: 'sec', labelKey: 'intel.tabs.sec', enabled: false },
   { id: 'ai', labelKey: 'intel.tabs.ai', enabled: false },
 ];
@@ -36,10 +45,16 @@ export function IntelligencePanel({
   loadingInstruments,
   activeSymbol,
   quotesBySymbol,
+  fxData = null,
+  fxLoading = false,
+  fxError = null,
+  timezoneMode = 'UTC',
   onSelectSymbol,
   onCloseDrawer,
+  onRetryFx = () => {},
 }: IntelligencePanelProps) {
   const { t, i18n } = useTranslation();
+  const [activeTab, setActiveTab] = useState<'watchlist' | 'fx'>('watchlist');
 
   const statusStyles: Record<FeedStatus, string> = {
     LIVE: 'border-up/35 bg-up-tint text-up',
@@ -74,18 +89,27 @@ export function IntelligencePanel({
       >
         {INTEL_TABS.map((tab) => {
           const label = t(tab.labelKey);
+          const isSelected = tab.enabled && activeTab === tab.id;
           return (
             <button
               key={tab.id}
               type="button"
               role="tab"
-              aria-selected={tab.enabled}
+              data-testid={`intel-tab-${tab.id}`}
+              aria-selected={isSelected}
               disabled={!tab.enabled}
+              onClick={() => {
+                if (tab.id === 'watchlist' || tab.id === 'fx') {
+                  setActiveTab(tab.id);
+                }
+              }}
               title={tab.enabled ? label : t('intel.tabDisabledTooltip', { label })}
               className={
-                tab.enabled
-                  ? 'border-b-2 border-accent bg-surface-selected px-2.5 py-1.5 text-xs font-semibold text-text-primary'
-                  : 'cursor-not-allowed px-2.5 py-1.5 text-xs font-medium text-text-disabled'
+                !tab.enabled
+                  ? 'cursor-not-allowed px-2.5 py-1.5 text-xs font-medium text-text-disabled'
+                  : isSelected
+                    ? 'border-b-2 border-accent bg-surface-selected px-2.5 py-1.5 text-xs font-semibold text-text-primary'
+                    : 'hover-surface px-2.5 py-1.5 text-xs font-medium text-text-secondary'
               }
             >
               {label}
@@ -95,7 +119,15 @@ export function IntelligencePanel({
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto">
-        {loadingInstruments ? (
+        {activeTab === 'fx' ? (
+          <FxRatesTab
+            data={fxData}
+            loading={fxLoading}
+            error={fxError}
+            timezoneMode={timezoneMode}
+            onRetry={onRetryFx}
+          />
+        ) : loadingInstruments ? (
           <div className="space-y-1 p-3" aria-busy="true" aria-label={t('intel.watchlist.loading')}>
             <div className="h-9 rounded-xs bg-surface-hover animate-pulse" />
             <div className="h-9 rounded-xs bg-surface-hover animate-pulse" />
@@ -131,6 +163,12 @@ export function IntelligencePanel({
                     : changeVal >= 0
                       ? 'text-up'
                       : 'text-down';
+                const sourceLabel =
+                  inst.asset_class === 'equity'
+                    ? t('intel.watchlist.sources.equity')
+                    : inst.asset_class === 'fx'
+                      ? t('intel.watchlist.sources.fx')
+                      : t('intel.watchlist.sources.crypto');
 
                 return (
                   <tr
@@ -148,9 +186,7 @@ export function IntelligencePanel({
                         <span className="num-mono font-semibold text-text-primary">
                           {inst.symbol}
                         </span>
-                        <span className="text-[10px] text-text-muted">
-                          {t('intel.watchlist.sourceLabel')}
-                        </span>
+                        <span className="text-[10px] text-text-muted">{sourceLabel}</span>
                       </div>
                     </td>
                     <td className="num-mono px-2 text-right font-medium text-text-primary">

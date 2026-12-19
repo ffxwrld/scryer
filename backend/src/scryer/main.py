@@ -1,6 +1,7 @@
 import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager, suppress
+from datetime import UTC, datetime
 
 import structlog
 from fastapi import FastAPI, Request
@@ -9,16 +10,25 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from scryer.api.fx import router as fx_router
 from scryer.api.health import router as health_router
 from scryer.api.market import ScryerApiError
 from scryer.api.market import router as market_router
+from scryer.api.portfolio import router as portfolio_router
+from scryer.api.system import router as system_router
 from scryer.cache import create_redis_client
 from scryer.config import Settings
 from scryer.db import create_db_engine
 from scryer.schemas.market import ErrorResponse
+from scryer.services.fx_repo import FxRepo
 from scryer.services.market_repo import MarketRepo
+from scryer.services.portfolio_engine import PortfolioEngine
+from scryer.services.portfolio_repo import PortfolioRepo
+from scryer.services.worker_health import WorkerHealthRegistry
 from scryer.services.ws_hub import MarketWsHub
 from scryer.workers.binance_kline import supervise_binance_worker
+from scryer.workers.equity_feed import supervise_equity_worker
+from scryer.workers.nbp_fx import supervise_nbp_fx_worker
 
 logger = structlog.get_logger(__name__)
 
@@ -37,27 +47,65 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         db_engine = create_db_engine(app_settings.database_url)
         redis_client = create_redis_client(app_settings.redis_url)
         market_repo = MarketRepo(db_engine)
+        fx_repo = FxRepo(db_engine)
+        portfolio_repo = PortfolioRepo(db_engine)
+        portfolio_engine = PortfolioEngine(
+            portfolio_repo=portfolio_repo,
+            fx_repo=fx_repo,
+            settings=app_settings,
+        )
         ws_hub = MarketWsHub(redis_client=redis_client, settings=app_settings)
+        worker_health = WorkerHealthRegistry(app_settings)
+        started_at = datetime.now(UTC)
 
         app.state.settings = app_settings
         app.state.stop_event = stop_event
         app.state.db_engine = db_engine
         app.state.redis_client = redis_client
         app.state.market_repo = market_repo
+        app.state.fx_repo = fx_repo
+        app.state.portfolio_repo = portfolio_repo
+        app.state.portfolio_engine = portfolio_engine
         app.state.ws_hub = ws_hub
+        app.state.worker_health = worker_health
+        app.state.started_at = started_at
 
         await ws_hub.start(stop_event)
 
-        worker_task: asyncio.Task[None] | None = None
+        worker_tasks: list[asyncio.Task[None]] = []
         if app_settings.enable_market_workers:
-            worker_task = asyncio.create_task(
-                supervise_binance_worker(
-                    settings=app_settings,
-                    repo=market_repo,
-                    redis_client=redis_client,
-                    stop_event=stop_event,
-                ),
-                name="binance-kline-worker",
+            worker_tasks.extend(
+                [
+                    asyncio.create_task(
+                        supervise_binance_worker(
+                            settings=app_settings,
+                            repo=market_repo,
+                            redis_client=redis_client,
+                            stop_event=stop_event,
+                            worker_health=worker_health,
+                        ),
+                        name="binance-kline-worker",
+                    ),
+                    asyncio.create_task(
+                        supervise_nbp_fx_worker(
+                            settings=app_settings,
+                            fx_repo=fx_repo,
+                            stop_event=stop_event,
+                            worker_health=worker_health,
+                        ),
+                        name="nbp-fx-worker",
+                    ),
+                    asyncio.create_task(
+                        supervise_equity_worker(
+                            settings=app_settings,
+                            repo=market_repo,
+                            redis_client=redis_client,
+                            stop_event=stop_event,
+                            worker_health=worker_health,
+                        ),
+                        name="equity-feed-worker",
+                    ),
+                ]
             )
 
         logger.info("scryer_backend_started", env=app_settings.app_env)
@@ -65,10 +113,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             yield
         finally:
             stop_event.set()
-            if worker_task is not None:
-                worker_task.cancel()
+            for task in worker_tasks:
+                task.cancel()
+            if worker_tasks:
                 with suppress(asyncio.CancelledError, Exception):
-                    await worker_task
+                    await asyncio.gather(*worker_tasks, return_exceptions=True)
             await ws_hub.stop()
             await redis_client.aclose()
             await db_engine.dispose()
@@ -134,7 +183,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
 
     app.include_router(health_router)
+    app.include_router(system_router)
     app.include_router(market_router)
+    app.include_router(fx_router)
+    app.include_router(portfolio_router)
     return app
 
 

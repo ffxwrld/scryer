@@ -38,6 +38,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/system/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get System Health */
+        get: operations["get_system_health_api_v1_system_health_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/market/instruments": {
         parameters: {
             query?: never;
@@ -64,6 +81,40 @@ export interface paths {
         };
         /** Get Market Candles */
         get: operations["get_market_candles_api_v1_market__symbol__candles_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fx/latest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Latest Fx Rates */
+        get: operations["get_latest_fx_rates_api_v1_fx_latest_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portfolio/demo/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Demo Portfolio Summary */
+        get: operations["get_demo_portfolio_summary_api_v1_portfolio_demo_summary_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -105,6 +156,18 @@ export interface components {
             /** Detail */
             detail?: string | null;
         };
+        /** DependencyHealthV1 */
+        DependencyHealthV1: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "OK" | "DEGRADED" | "DOWN";
+            /** Latency Ms */
+            latency_ms?: number | null;
+            /** Error Code */
+            error_code?: string | null;
+        };
         /** ErrorResponse */
         ErrorResponse: {
             /** Error Code */
@@ -113,6 +176,33 @@ export interface components {
             meta?: {
                 [key: string]: unknown;
             };
+        };
+        /** FxLatestResponse */
+        FxLatestResponse: {
+            /**
+             * Base Currency
+             * @default PLN
+             */
+            base_currency: string;
+            /** Rates */
+            rates: components["schemas"]["FxRateDTO"][];
+        };
+        /** FxRateDTO */
+        FxRateDTO: {
+            /** Pair */
+            pair: string;
+            /** Base Currency */
+            base_currency: string;
+            /** Quote Currency */
+            quote_currency: string;
+            /** Rate */
+            rate: string;
+            /** Source */
+            source: string;
+            /** Timestamp */
+            timestamp: number;
+            /** Is Stale */
+            is_stale: boolean;
         };
         /** InstrumentDTO */
         InstrumentDTO: {
@@ -164,6 +254,79 @@ export interface components {
             /** Candles */
             candles: components["schemas"]["CandleDTO"][];
         };
+        /** PortfolioPositionDTO */
+        PortfolioPositionDTO: {
+            /** Symbol */
+            symbol: string;
+            /**
+             * Asset Class
+             * @enum {string}
+             */
+            asset_class: "crypto" | "equity" | "fx";
+            /** Currency */
+            currency: string;
+            /** Quantity */
+            quantity: string;
+            /** Avg Entry Price */
+            avg_entry_price: string;
+            /** Current Price */
+            current_price: string;
+            /** Avg Entry Fx Rate */
+            avg_entry_fx_rate: string;
+            /** Current Fx Rate */
+            current_fx_rate: string;
+            /** Market Value Base */
+            market_value_base: string;
+            /** Cost Basis Base */
+            cost_basis_base: string;
+            /** Weight Pct */
+            weight_pct: string;
+            /** Asset Pnl Base */
+            asset_pnl_base: string;
+            /** Fx Impact Base */
+            fx_impact_base: string;
+            /** Fees Base */
+            fees_base: string;
+            /** Total Pnl Base */
+            total_pnl_base: string;
+            /** Total Pnl Pct */
+            total_pnl_pct: string;
+            /** Price Is Stale */
+            price_is_stale: boolean;
+        };
+        /** PortfolioSummaryResponse */
+        PortfolioSummaryResponse: {
+            /** Portfolio Id */
+            portfolio_id: string;
+            /** Name */
+            name: string;
+            /** Base Currency */
+            base_currency: string;
+            /** As Of */
+            as_of: number;
+            /** Total Value Base */
+            total_value_base: string;
+            /** Total Cost Basis Base */
+            total_cost_basis_base: string;
+            /** Total Fees Base */
+            total_fees_base: string;
+            /** Total Pnl Base */
+            total_pnl_base: string;
+            /** Total Pnl Pct */
+            total_pnl_pct: string;
+            /** Asset Pnl Base */
+            asset_pnl_base: string;
+            /** Fx Impact Base */
+            fx_impact_base: string;
+            /** Max Drawdown Pct */
+            max_drawdown_pct?: string | null;
+            /** Annualized Volatility Pct */
+            annualized_volatility_pct?: string | null;
+            /** Has Stale Prices */
+            has_stale_prices: boolean;
+            /** Positions */
+            positions: components["schemas"]["PortfolioPositionDTO"][];
+        };
         /** ReadyResponse */
         ReadyResponse: {
             /**
@@ -182,6 +345,49 @@ export interface components {
             dependencies: {
                 [key: string]: components["schemas"]["DependencyHealth"];
             };
+        };
+        /** SystemHealthResponse */
+        SystemHealthResponse: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "OK" | "DEGRADED" | "DOWN";
+            /** Service */
+            service: string;
+            /** Timestamp Utc */
+            timestamp_utc: number;
+            /** Uptime Seconds */
+            uptime_seconds: number;
+            /** Ws Active Connections */
+            ws_active_connections: number;
+            /** Dependencies */
+            dependencies: {
+                [key: string]: components["schemas"]["DependencyHealthV1"];
+            };
+            /** Workers */
+            workers: {
+                [key: string]: components["schemas"]["WorkerHealthDTO"];
+            };
+        };
+        /** WorkerHealthDTO */
+        WorkerHealthDTO: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "OK" | "DEGRADED" | "DOWN";
+            /** Last Success At */
+            last_success_at?: number | null;
+            /** Feed Staleness Seconds */
+            feed_staleness_seconds?: number | null;
+            /**
+             * Consecutive Errors
+             * @default 0
+             */
+            consecutive_errors: number;
+            /** Last Error Code */
+            last_error_code?: string | null;
         };
     };
     responses: never;
@@ -228,6 +434,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReadyResponse"];
+                };
+            };
+        };
+    };
+    get_system_health_api_v1_system_health_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SystemHealthResponse"];
                 };
             };
         };
@@ -304,6 +530,82 @@ export interface operations {
             };
             /** @description Internal Server Error */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_latest_fx_rates_api_v1_fx_latest_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FxLatestResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_demo_portfolio_summary_api_v1_portfolio_demo_summary_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortfolioSummaryResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

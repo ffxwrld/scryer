@@ -1,3 +1,11 @@
-from scryer.models.market import Instrument, MarketCandle1m
+from scryer.models.market import Instrument, MarketCandle1d, MarketCandle1m
+from scryer.models.portfolio import FxRateModel, Portfolio, PortfolioTransaction
 
-__all__ = ["Instrument", "MarketCandle1m"]
+__all__ = [
+    "FxRateModel",
+    "Instrument",
+    "MarketCandle1d",
+    "MarketCandle1m",
+    "Portfolio",
+    "PortfolioTransaction",
+]

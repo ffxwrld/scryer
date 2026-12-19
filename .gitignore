@@ -2,6 +2,7 @@
 .env
 .env.*
 !.env.example
+!.env.prod.example
 
 # Python
 .venv/
@@ -30,9 +31,8 @@ npm-debug.log*
 *.key
 *.dump
 
-# Local-only planning docs
-docs/SPEC.md
-docs/DESIGN.md
+# Local-only docs
+docs/
 
 # OS & editors
 .DS_Store

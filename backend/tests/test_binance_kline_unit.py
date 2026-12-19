@@ -181,3 +181,17 @@ async def test_run_binance_kline_session_skips_malformed_kline_dict_without_cras
 
     assert len(captured) == 1
     assert redis_client.publish.await_count == 1
+
+
+def test_ws_hub_skips_non_finite_timestamps_without_crashing() -> None:
+    """Regression: NaN/Infinity timestamps in Redis JSON must not crash _handle_pubsub_message."""
+    settings = Settings(enable_market_workers=False)
+    hub = MarketWsHub(redis_client=MagicMock(), settings=settings)
+    queue = hub.register("SPY")
+    _ = queue.get_nowait()  # drain initial heartbeat
+
+    hub._handle_pubsub_message(
+        "market:kline:SPY",
+        '{"symbol": "SPY", "server_time": NaN, "candle": {"time": Infinity, "close": "580.00"}}',
+    )
+    assert queue.qsize() >= 1

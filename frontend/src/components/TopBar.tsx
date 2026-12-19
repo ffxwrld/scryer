@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { PanelRightClose, PanelRightOpen } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { formatPercent, formatPrice } from '../lib/formatters';
+import { compareDecimalStrings, formatPercent, formatPrice } from '../lib/formatters';
 import type { CandleInterval, FeedStatus, InstrumentDTO } from '../types/market';
 
 const INTERVALS: readonly CandleInterval[] = ['1m', '5m', '15m', '1h', '1d'];
@@ -50,10 +50,9 @@ export function TopBar({
     }
 
     if (livePrice && prevPriceRef.current && livePrice !== prevPriceRef.current) {
-      const prevNum = Number(prevPriceRef.current);
-      const nextNum = Number(livePrice);
-      if (Number.isFinite(prevNum) && Number.isFinite(nextNum) && nextNum !== prevNum) {
-        setFlash(nextNum > prevNum ? 'up' : 'down');
+      const cmp = compareDecimalStrings(livePrice, prevPriceRef.current);
+      if (cmp !== null && cmp !== 0) {
+        setFlash(cmp > 0 ? 'up' : 'down');
         if (flashTimerRef.current !== null) {
           window.clearTimeout(flashTimerRef.current);
         }
@@ -73,6 +72,12 @@ export function TopBar({
       }
     };
   }, []);
+
+  const activeInstrument = instruments.find((inst) => inst.symbol === activeSymbol);
+  const sessionLabel =
+    activeInstrument?.asset_class === 'equity'
+      ? t('topbar.sessionEquity')
+      : t('topbar.sessionCrypto247');
 
   const isStale = feedStatus === 'STALE';
   const formattedPrice = livePrice ? formatPrice(livePrice, i18n.language) : '—';
@@ -96,8 +101,18 @@ export function TopBar({
           {(instruments.length > 0
             ? instruments
             : [
-                { symbol: 'BTCUSDT', base_currency: 'BTC', quote_currency: 'USDT' },
-                { symbol: 'ETHUSDT', base_currency: 'ETH', quote_currency: 'USDT' },
+                {
+                  symbol: 'BTCUSDT',
+                  asset_class: 'crypto' as const,
+                  base_currency: 'BTC',
+                  quote_currency: 'USDT',
+                },
+                {
+                  symbol: 'ETHUSDT',
+                  asset_class: 'crypto' as const,
+                  base_currency: 'ETH',
+                  quote_currency: 'USDT',
+                },
               ]
           ).map((inst) => {
             const isSelected = inst.symbol === activeSymbol;
@@ -120,8 +135,11 @@ export function TopBar({
           })}
         </div>
 
-        <span className="hidden shrink-0 rounded-xs bg-accent-tint px-1.5 py-0.5 text-[11px] font-medium uppercase tracking-[0.06em] text-accent sm:inline-block">
-          {t('topbar.sessionCrypto247')}
+        <span
+          data-testid="topbar-session-badge"
+          className="hidden shrink-0 rounded-xs bg-accent-tint px-1.5 py-0.5 text-[11px] font-medium uppercase tracking-[0.06em] text-accent sm:inline-block"
+        >
+          {sessionLabel}
         </span>
 
         <span className="h-4 w-px shrink-0 bg-border" aria-hidden="true" />

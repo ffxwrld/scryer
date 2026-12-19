@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useFxRates } from '../hooks/useFxRates';
 import { useMarketStream } from '../hooks/useMarketStream';
+import { usePortfolioSummary } from '../hooks/usePortfolioSummary';
 import { fetchCandles, fetchInstruments } from '../lib/marketApi';
 import type {
   CandleInterval,
@@ -10,6 +11,7 @@ import type {
   WsCandleMessage,
 } from '../types/market';
 import { CandleChart } from './CandleChart';
+import { DemoPortfolioDock } from './DemoPortfolioDock';
 import { IntelligencePanel, type WatchlistQuote } from './IntelligencePanel';
 import { LeftRail } from './LeftRail';
 import { SystemStatusBar } from './SystemStatusBar';
@@ -28,8 +30,6 @@ function computeBarChangePercent(candle: ChartCandle | null): number | null {
 }
 
 export function TerminalShell() {
-  const { t } = useTranslation();
-
   const [instruments, setInstruments] = useState<InstrumentDTO[]>([]);
   const [loadingInstruments, setLoadingInstruments] = useState<boolean>(true);
   const [activeSymbol, setActiveSymbol] = useState<string>('BTCUSDT');
@@ -43,10 +43,13 @@ export function TerminalShell() {
   const [loadedLatestPrice, setLoadedLatestPrice] = useState<string | null>(null);
   const [loadedLatestTime, setLoadedLatestTime] = useState<number | null>(null);
 
+  const portfolioSummary = usePortfolioSummary();
+  const fxRates = useFxRates();
+
   const chartTickHandlerRef = useRef<((msg: WsCandleMessage) => void) | null>(null);
   const lastUiQuoteFlushRef = useRef<number>(0);
 
-  // Load instruments and initial 1m snapshot for watchlist
+  // Load instruments and initial 1m snapshot (with 1d fallback for daily-only equities) for watchlist
   useEffect(() => {
     const controller = new AbortController();
     setLoadingInstruments(true);
@@ -67,8 +70,12 @@ export function TerminalShell() {
         // Seed latest candle snapshot for each instrument in watchlist
         void Promise.allSettled(
           res.instruments.map(async (inst) => {
-            const snap = await fetchCandles(inst.symbol, '1m', 1, controller.signal);
-            const latest = snap.candles.at(-1) ?? null;
+            let snap = await fetchCandles(inst.symbol, '1m', 1, controller.signal);
+            let latest = snap.candles.at(-1) ?? null;
+            if (!latest && !controller.signal.aborted) {
+              snap = await fetchCandles(inst.symbol, '1d', 1, controller.signal);
+              latest = snap.candles.at(-1) ?? null;
+            }
             if (controller.signal.aborted || !latest) {
               return;
             }
@@ -190,12 +197,18 @@ export function TerminalShell() {
     [activeSymbol],
   );
 
-  const handleSelectSymbol = useCallback((symbol: string) => {
-    setActiveSymbol(symbol);
-    setLoadedLatestPrice(null);
-    setLoadedLatestTime(null);
-    setActiveBarChange(null);
-  }, []);
+  const handleSelectSymbol = useCallback(
+    (symbol: string) => {
+      if (symbol === activeSymbol) {
+        return;
+      }
+      setActiveSymbol(symbol);
+      setLoadedLatestPrice(null);
+      setLoadedLatestTime(null);
+      setActiveBarChange(null);
+    },
+    [activeSymbol],
+  );
 
   const handleToggleTimezone = useCallback(() => {
     setTimezoneMode((prev) => (prev === 'UTC' ? 'LOCAL' : 'UTC'));
@@ -242,31 +255,15 @@ export function TerminalShell() {
           onLatestBarLoaded={handleLatestBarLoaded}
         />
 
-        {/* v1.A Architectural Bottom Dock Slot */}
-        <section
-          aria-label={t('dock.title')}
-          className="shrink-0 border-t border-border bg-surface px-3 py-2.5"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2">
-            <div className="flex items-center gap-2">
-              <span className="border-b-2 border-accent pb-1 text-xs font-semibold text-text-primary">
-                {t('dock.v1SlotLabel')}
-              </span>
-              <span className="pb-1 text-xs font-medium text-text-disabled">
-                {t('dock.portfolioSlot')}
-              </span>
-              <span className="hidden pb-1 text-xs font-medium text-text-disabled sm:inline">
-                {t('dock.riskSlot')}
-              </span>
-            </div>
-            <span className="num-mono text-[11px] uppercase tracking-[0.06em] text-text-muted">
-              {activeSymbol} · {activeInterval}
-            </span>
-          </div>
-          <p className="mt-2 text-xs leading-[1.4] text-text-secondary">
-            {t('dock.slotDescription')}
-          </p>
-        </section>
+        <DemoPortfolioDock
+          summary={portfolioSummary.data}
+          loading={portfolioSummary.loading}
+          error={portfolioSummary.error}
+          activeSymbol={activeSymbol}
+          timezoneMode={timezoneMode}
+          onSelectSymbol={handleSelectSymbol}
+          onRetry={portfolioSummary.refresh}
+        />
       </main>
 
       {!intelCollapsed && (
@@ -282,8 +279,13 @@ export function TerminalShell() {
         loadingInstruments={loadingInstruments}
         activeSymbol={activeSymbol}
         quotesBySymbol={quotesBySymbol}
+        fxData={fxRates.data}
+        fxLoading={fxRates.loading}
+        fxError={fxRates.error}
+        timezoneMode={timezoneMode}
         onSelectSymbol={handleSelectSymbol}
         onCloseDrawer={() => setIntelCollapsed(true)}
+        onRetryFx={fxRates.refresh}
       />
 
       <SystemStatusBar

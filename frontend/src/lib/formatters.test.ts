@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  formatCurrencyAmount,
   formatPercent,
   formatPrice,
+  formatSignedCurrency,
   formatTimestamp,
   formatVolume,
 } from './formatters';
@@ -53,6 +55,23 @@ describe('formatters', () => {
       expect(formatPercent('-0.00', 'en')).toBe('+0.00%');
       expect(formatPercent('-0.001', 'en')).toBe('+0.00%');
       expect(formatPercent(-0.001, 'pl')).toBe('+0,00%');
+    });
+
+    it('preserves exact decimal precision on large decimal strings and formats negative zero/boundaries cleanly', () => {
+      expect(formatPercent('99999999999999.99', 'en-US')).toBe('+99,999,999,999,999.99%');
+      expect(normalizeSpaces(formatPercent('-1234.5678', 'pl-PL'))).toBe('\u22121 234,57%');
+      expect(formatPercent('-0.004', 'en-US')).toBe('+0.00%');
+      expect(formatPercent('NaN', 'en-US')).toBe('—');
+      expect(formatCurrencyAmount('-0.004', 'PLN', 'en-US')).toBe('0.00 PLN');
+      expect(formatSignedCurrency('-0.004', 'PLN', 'en-US')).toBe('+0.00 PLN');
+      expect(formatCurrencyAmount('99999999999999.99', 'PLN', 'en-US')).toBe(
+        '99,999,999,999,999.99 PLN',
+      );
+      expect(normalizeSpaces(formatCurrencyAmount('-1234.5678', 'PLN', 'pl-PL'))).toBe(
+        '\u22121 234,57 PLN',
+      );
+      expect(formatCurrencyAmount('NaN', 'PLN', 'en-US')).toBe('—');
+      expect(formatCurrencyAmount('', 'PLN', 'en-US')).toBe('—');
     });
   });
 

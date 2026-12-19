@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useState } from 'react';
+import { ChevronUp } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import '../i18n';
-import { formatTimestamp } from '../lib/formatters';
-import { fetchReadyHealth } from '../lib/healthApi';
-import type { ReadyResponse } from '../types/health';
+import { formatTimestamp, normalizeLocale } from '../lib/formatters';
+import { fetchSystemHealth } from '../lib/healthApi';
+import type { SystemHealthResponse, SystemStatus } from '../types/health';
 import type { FeedStatus, TimezoneMode } from '../types/market';
+import { SystemHealthPopover } from './SystemHealthPopover';
 
 export interface SystemStatusBarProps {
   feedStatus?: FeedStatus;
@@ -22,16 +24,21 @@ export function SystemStatusBar({
   onToggleTimezone,
 }: SystemStatusBarProps) {
   const { t, i18n } = useTranslation();
-  const [health, setHealth] = useState<ReadyResponse | null>(null);
+  const [health, setHealth] = useState<SystemHealthResponse | null>(null);
   const [healthError, setHealthError] = useState<boolean>(false);
+  const [popoverOpen, setPopoverOpen] = useState<boolean>(false);
   const [internalTz, setInternalTz] = useState<TimezoneMode>('UTC');
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
 
   const activeTz: TimezoneMode = timezoneMode ?? internalTz;
   const activeLang: 'en' | 'pl' = i18n.language.toLowerCase().startsWith('pl') ? 'pl' : 'en';
+  const latencyFmt = new Intl.NumberFormat(normalizeLocale(activeLang), {
+    maximumFractionDigits: 1,
+  });
 
   const checkHealth = useCallback(async (signal?: AbortSignal) => {
     try {
-      const data = await fetchReadyHealth(signal);
+      const data = await fetchSystemHealth(signal);
       setHealth(data);
       setHealthError(false);
     } catch (err) {
@@ -72,8 +79,32 @@ export function SystemStatusBar({
     void i18n.changeLanguage(lng);
   };
 
+  const handleClosePopover = useCallback(() => {
+    setPopoverOpen(false);
+  }, []);
+
   const timescaledb = health?.dependencies.timescaledb;
   const redis = health?.dependencies.redis;
+
+  const sysState: SystemStatus | 'CHECKING' = health
+    ? health.status
+    : healthError
+      ? 'DOWN'
+      : 'CHECKING';
+
+  const sysDotStyles: Record<SystemStatus | 'CHECKING', string> = {
+    OK: 'bg-up',
+    DEGRADED: 'bg-stale',
+    DOWN: 'bg-down',
+    CHECKING: 'bg-text-muted',
+  };
+
+  const sysTextStyles: Record<SystemStatus | 'CHECKING', string> = {
+    OK: 'text-up',
+    DEGRADED: 'text-stale',
+    DOWN: 'text-down',
+    CHECKING: 'text-text-muted',
+  };
 
   const feedBadgeStyles: Record<FeedStatus, string> = {
     LIVE: 'border-up/35 bg-up-tint text-up',
@@ -87,22 +118,24 @@ export function SystemStatusBar({
     STALE: 'bg-stale',
   };
 
-  const renderDependency = (label: string, status?: 'up' | 'down', latencyMs?: number | null) => {
+  const renderDependency = (label: string, status?: SystemStatus, latencyMs?: number | null) => {
     const statusText =
-      status === 'up'
+      status === 'OK'
         ? t('status.depUp')
-        : status === 'down'
-          ? t('status.depDown')
-          : healthError
+        : status === 'DEGRADED'
+          ? t('status.sysState.DEGRADED')
+          : status === 'DOWN' || healthError
             ? t('status.depDown')
             : t('status.depChecking');
 
     const statusColor =
-      status === 'up'
+      status === 'OK'
         ? 'text-up'
-        : status === 'down' || healthError
-          ? 'text-down'
-          : 'text-text-muted';
+        : status === 'DEGRADED'
+          ? 'text-stale'
+          : status === 'DOWN' || healthError
+            ? 'text-down'
+            : 'text-text-muted';
 
     return (
       <span className="inline-flex items-center gap-1 whitespace-nowrap text-text-secondary">
@@ -110,7 +143,7 @@ export function SystemStatusBar({
         <span className={`num-mono font-semibold ${statusColor}`}>{statusText}</span>
         {latencyMs !== null && latencyMs !== undefined && (
           <span className="num-mono hidden text-text-muted sm:inline">
-            {t('status.latencyMs', { ms: Math.round(latencyMs) })}
+            {t('status.latencyMs', { ms: latencyFmt.format(latencyMs) })}
           </span>
         )}
       </span>
@@ -125,6 +158,34 @@ export function SystemStatusBar({
   return (
     <footer className="scryer-health flex h-7 items-center justify-between gap-3 border-t border-border bg-surface px-3 text-[11px] leading-none">
       <div className="flex min-w-0 items-center gap-3 overflow-x-auto">
+        <button
+          ref={triggerRef}
+          type="button"
+          data-testid="system-health-trigger"
+          aria-expanded={popoverOpen}
+          aria-haspopup="dialog"
+          onClick={() => setPopoverOpen((prev) => !prev)}
+          className={`btn-terminal hover-surface inline-flex shrink-0 items-center gap-1.5 rounded-xs border px-1.5 py-0.5 num-mono text-[11px] font-semibold tracking-[0.04em] ${
+            popoverOpen
+              ? 'border-accent bg-surface-selected text-text-primary'
+              : 'border-border bg-canvas text-text-secondary'
+          }`}
+        >
+          <span className={`h-1.5 w-1.5 rounded-full ${sysDotStyles[sysState]}`} aria-hidden="true" />
+          <span>{t('status.systemLabel')}</span>
+          <span className={sysTextStyles[sysState]}>{t(`status.sysState.${sysState}`)}</span>
+          <ChevronUp
+            size={12}
+            strokeWidth={2}
+            aria-hidden="true"
+            className={`text-text-muted transition-transform duration-150 motion-reduce:transition-none ${
+              popoverOpen ? 'rotate-180' : ''
+            }`}
+          />
+        </button>
+
+        <span className="h-3 w-px shrink-0 bg-border" aria-hidden="true" />
+
         <span
           data-testid="feed-status-badge"
           className={`inline-flex shrink-0 items-center gap-1.5 rounded-xs border px-1.5 py-0.5 num-mono text-[11px] font-semibold tracking-[0.04em] ${feedBadgeStyles[feedStatus]}`}
@@ -198,6 +259,15 @@ export function SystemStatusBar({
           </button>
         </div>
       </div>
+
+      <SystemHealthPopover
+        open={popoverOpen}
+        health={health}
+        healthError={healthError}
+        timezoneMode={activeTz}
+        triggerRef={triggerRef}
+        onClose={handleClosePopover}
+      />
     </footer>
   );
 }

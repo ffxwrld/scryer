@@ -69,11 +69,27 @@ async def test_migration_and_seed_verified(migrated_timescaledb_url: str) -> Non
                 )
             )
             instruments_rows = instruments_result.mappings().all()
-            assert [row["symbol"] for row in instruments_rows] == ["BTCUSDT", "ETHUSDT"]
-            for row in instruments_rows:
+            assert [row["symbol"] for row in instruments_rows] == [
+                "AAPL",
+                "BTCUSDT",
+                "ETHUSDT",
+                "MSFT",
+                "NVDA",
+                "SPY",
+            ]
+            rows_by_symbol = {row["symbol"]: row for row in instruments_rows}
+            for symbol in ("BTCUSDT", "ETHUSDT"):
+                row = rows_by_symbol[symbol]
                 assert row["asset_class"] == "crypto"
                 assert row["quote_currency"] == "USDT"
                 assert row["source"] == "binance"
+                assert row["is_active"] is True
+            for symbol in ("AAPL", "MSFT", "NVDA", "SPY"):
+                row = rows_by_symbol[symbol]
+                assert row["asset_class"] == "equity"
+                assert row["base_currency"] == symbol
+                assert row["quote_currency"] == "USD"
+                assert row["source"] == "yahoo"
                 assert row["is_active"] is True
 
             hypertable_result = await conn.execute(
@@ -345,7 +361,7 @@ async def test_rest_contracts_decimal_serialization_and_error_codes(
         assert instruments_resp.status_code == 200
         instruments_body = _as_dict(instruments_resp.json())
         symbols = [_as_dict(item)["symbol"] for item in _as_list(instruments_body["instruments"])]
-        assert symbols == ["BTCUSDT", "ETHUSDT"]
+        assert symbols == ["AAPL", "BTCUSDT", "ETHUSDT", "MSFT", "NVDA", "SPY"]
 
         candles_resp = await client.get("/api/v1/market/btcusdt/candles?interval=1m&limit=500")
         assert candles_resp.status_code == 200

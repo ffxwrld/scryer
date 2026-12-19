@@ -24,6 +24,20 @@ class Settings(BaseSettings):
     backfill_limit: int = Field(default=500, ge=1, le=1000)
     ws_heartbeat_seconds: float = Field(default=15.0, gt=0.0, le=120.0)
     feed_stale_threshold_seconds: float = Field(default=15.0, gt=0.0, le=300.0)
+    equity_stale_threshold_hours: float = Field(default=96.0, gt=0.0, le=336.0)
+    fx_stale_threshold_hours: float = Field(default=96.0, gt=0.0, le=336.0)
+    daily_backfill_limit: int = Field(default=200, ge=1, le=1000)
+    tracked_equity_symbols: str = "SPY,AAPL,MSFT,NVDA"
+    tracked_fx_currencies: str = "USD,EUR"
+    nbp_api_url: str = "https://api.nbp.pl/api/exchangerates"
+    yahoo_chart_url: str = "https://query1.finance.yahoo.com/v8/finance/chart"
+    yahoo_user_agent: str = (
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+        "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+    )
+    stooq_csv_url: str = "https://stooq.com/q/d/l/"
+    equity_poll_interval_seconds: float = Field(default=60.0, gt=0.0, le=3600.0)
+    fx_poll_interval_seconds: float = Field(default=900.0, gt=0.0, le=86400.0)
     enable_market_workers: bool = True
 
     def cors_origin_list(self) -> list[str]:
@@ -31,3 +45,9 @@ class Settings(BaseSettings):
 
     def tracked_crypto_symbol_list(self) -> list[str]:
         return [s.strip().upper() for s in self.tracked_crypto_symbols.split(",") if s.strip()]
+
+    def tracked_equity_symbol_list(self) -> list[str]:
+        return [s.strip().upper() for s in self.tracked_equity_symbols.split(",") if s.strip()]
+
+    def tracked_fx_currency_list(self) -> list[str]:
+        return [c.strip().upper() for c in self.tracked_fx_currencies.split(",") if c.strip()]

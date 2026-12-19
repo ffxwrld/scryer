@@ -46,3 +46,24 @@ class MarketCandle1m(Base):
         nullable=False,
         server_default=text("false"),
     )
+
+
+class MarketCandle1d(Base):
+    __tablename__ = "market_candles_1d"
+
+    time: Mapped[datetime] = mapped_column(DateTime(timezone=True), primary_key=True)
+    symbol: Mapped[str] = mapped_column(
+        String,
+        ForeignKey("instruments.symbol", ondelete="RESTRICT"),
+        primary_key=True,
+    )
+    open: Mapped[Decimal] = mapped_column(Numeric(20, 8), nullable=False)
+    high: Mapped[Decimal] = mapped_column(Numeric(20, 8), nullable=False)
+    low: Mapped[Decimal] = mapped_column(Numeric(20, 8), nullable=False)
+    close: Mapped[Decimal] = mapped_column(Numeric(20, 8), nullable=False)
+    volume: Mapped[Decimal] = mapped_column(Numeric(20, 8), nullable=False)
+    is_closed: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        server_default=text("false"),
+    )

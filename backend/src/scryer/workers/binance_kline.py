@@ -14,6 +14,7 @@ from websockets.asyncio.client import connect
 from scryer.config import Settings
 from scryer.schemas.market import CandleDTO, WsCandleMessage
 from scryer.services.market_repo import CandleUpsertRow, MarketRepo
+from scryer.services.worker_health import WorkerHealthRegistry
 
 logger = structlog.get_logger(__name__)
 
@@ -34,15 +35,19 @@ async def backfill_symbol(
     settings: Settings,
     repo: MarketRepo,
     symbol: str,
+    *,
+    interval: str = "1m",
+    limit: int | None = None,
 ) -> int:
     normalized = symbol.strip().upper()
+    effective_limit = limit if limit is not None else settings.backfill_limit
     url = f"{settings.binance_rest_url.rstrip('/')}/api/v3/klines"
     response = await client.get(
         url,
         params={
             "symbol": normalized,
-            "interval": "1m",
-            "limit": settings.backfill_limit,
+            "interval": interval,
+            "limit": effective_limit,
         },
     )
     response.raise_for_status()
@@ -54,9 +59,12 @@ async def backfill_symbol(
         try:
             open_time_ms = int(item[0])
             close_time_ms = int(item[6])
+            bar_time = datetime.fromtimestamp(open_time_ms // 1000, tz=UTC)
+            if interval == "1d":
+                bar_time = bar_time.replace(hour=0, minute=0, second=0, microsecond=0)
             rows.append(
                 CandleUpsertRow(
-                    time=datetime.fromtimestamp(open_time_ms // 1000, tz=UTC),
+                    time=bar_time,
                     symbol=normalized,
                     open=_parse_finite_decimal(item[1]),
                     high=_parse_finite_decimal(item[2]),
@@ -78,6 +86,8 @@ async def backfill_symbol(
             logger.warning("binance_rest_malformed_kline", symbol=normalized)
             continue
 
+    if interval == "1d":
+        return await repo.upsert_candles_1d(rows)
     return await repo.upsert_candles_1m(rows)
 
 
@@ -86,6 +96,7 @@ async def run_binance_kline_session(
     repo: MarketRepo,
     redis_client: Redis,
     stop_event: asyncio.Event,
+    worker_health: WorkerHealthRegistry | None = None,
 ) -> None:
     symbols = settings.tracked_crypto_symbol_list()
     if not symbols:
@@ -96,11 +107,27 @@ async def run_binance_kline_session(
         for symbol in symbols:
             if stop_event.is_set():
                 return
-            upserted = await backfill_symbol(http_client, settings, repo, symbol)
-            logger.info("binance_backfill_completed", symbol=symbol, count=upserted)
+            upserted_1m = await backfill_symbol(http_client, settings, repo, symbol)
+            upserted_1d = await backfill_symbol(
+                http_client,
+                settings,
+                repo,
+                symbol,
+                interval="1d",
+                limit=settings.daily_backfill_limit,
+            )
+            logger.info(
+                "binance_backfill_completed",
+                symbol=symbol,
+                count_1m=upserted_1m,
+                count_1d=upserted_1d,
+            )
 
     if stop_event.is_set():
         return
+
+    if worker_health is not None:
+        worker_health.record_success("binance_ws")
 
     streams = "/".join(f"{symbol.lower()}@kline_1m" for symbol in symbols)
     ws_url = f"{settings.binance_ws_url}?streams={streams}"
@@ -229,6 +256,8 @@ async def run_binance_kline_session(
                 ),
             )
             await redis_client.publish(f"market:kline:{symbol}", ws_msg.model_dump_json())
+            if worker_health is not None:
+                worker_health.record_success("binance_ws")
 
 
 async def supervise_binance_worker(
@@ -236,16 +265,25 @@ async def supervise_binance_worker(
     repo: MarketRepo,
     redis_client: Redis,
     stop_event: asyncio.Event,
+    worker_health: WorkerHealthRegistry | None = None,
 ) -> None:
     backoff = 1.0
     while not stop_event.is_set():
         session_started = time.monotonic()
         try:
-            await run_binance_kline_session(settings, repo, redis_client, stop_event)
+            await run_binance_kline_session(
+                settings,
+                repo,
+                redis_client,
+                stop_event,
+                worker_health=worker_health,
+            )
             backoff = 1.0
         except asyncio.CancelledError:
             raise
         except Exception as exc:
+            if worker_health is not None:
+                worker_health.record_error("binance_ws", "ERR_BINANCE_WS_DISCONNECTED")
             if (time.monotonic() - session_started) >= 30.0:
                 backoff = 1.0
             logger.warning(

@@ -54,6 +54,9 @@ describe('i18n locale dictionaries', () => {
       'ERR_VALIDATION_FAILED',
       'ERR_HTTP_ERROR',
       'ERR_INTERNAL_SERVER_ERROR',
+      'ERR_PORTFOLIO_NOT_FOUND',
+      'ERR_FX_RATE_UNAVAILABLE',
+      'ERR_MARKET_DATA_UNAVAILABLE',
       'ERR_NETWORK',
       'ERR_UNKNOWN',
     ] as const;
