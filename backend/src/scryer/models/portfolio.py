@@ -3,6 +3,7 @@ from datetime import datetime
 from decimal import Decimal
 
 from sqlalchemy import Boolean, DateTime, ForeignKey, Numeric, String, Uuid, text
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from scryer.db import Base
@@ -35,6 +36,15 @@ class Portfolio(Base):
         Boolean,
         nullable=False,
         server_default=text("false"),
+    )
+    source_broker: Mapped[str] = mapped_column(
+        String,
+        nullable=False,
+        server_default=text("'demo'"),
+    )
+    target_weights: Mapped[dict[str, str] | None] = mapped_column(
+        JSONB,
+        nullable=True,
     )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),

@@ -123,10 +123,135 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/portfolios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Portfolios */
+        get: operations["list_portfolios_api_v1_portfolios_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portfolio/import/csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Import Portfolio Csv */
+        post: operations["import_portfolio_csv_api_v1_portfolio_import_csv_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portfolio/{portfolio_id}/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Portfolio Summary */
+        get: operations["get_portfolio_summary_api_v1_portfolio__portfolio_id__summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portfolio/{portfolio_id}/risk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Portfolio Risk */
+        get: operations["get_portfolio_risk_api_v1_portfolio__portfolio_id__risk_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portfolio/{portfolio_id}/stress-test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Run Portfolio Stress Test */
+        post: operations["run_portfolio_stress_test_api_v1_portfolio__portfolio_id__stress_test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portfolio/{portfolio_id}/rebalance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rebalance Portfolio */
+        post: operations["rebalance_portfolio_api_v1_portfolio__portfolio_id__rebalance_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** Body_import_portfolio_csv_api_v1_portfolio_import_csv_post */
+        Body_import_portfolio_csv_api_v1_portfolio_import_csv_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+            /**
+             * Broker
+             * @enum {string}
+             */
+            broker: "xtb" | "ibkr";
+            /**
+             * Portfolio Name
+             * @default
+             */
+            portfolio_name: string;
+            /**
+             * Dry Run
+             * @default true
+             */
+            dry_run: boolean;
+        };
         /** CandleDTO */
         CandleDTO: {
             /** Time */
@@ -143,6 +268,85 @@ export interface components {
             volume: string;
             /** Is Closed */
             is_closed: boolean;
+        };
+        /** CorrelationMatrixDTO */
+        CorrelationMatrixDTO: {
+            /** Symbols */
+            symbols: string[];
+            /** Matrix */
+            matrix: (string | null)[][];
+        };
+        /** CsvImportResponse */
+        CsvImportResponse: {
+            /** Dry Run */
+            dry_run: boolean;
+            /**
+             * Broker
+             * @enum {string}
+             */
+            broker: "xtb" | "ibkr";
+            /** Portfolio Id */
+            portfolio_id: string | null;
+            /** Portfolio Name */
+            portfolio_name: string;
+            /** Total Rows */
+            total_rows: number;
+            /** Valid Rows */
+            valid_rows: number;
+            /** Error Rows */
+            error_rows: number;
+            /** Detected Symbols */
+            detected_symbols: string[];
+            /** New Instruments */
+            new_instruments: string[];
+            /** Warnings */
+            warnings: string[];
+            /** Errors */
+            errors: components["schemas"]["CsvRowErrorDTO"][];
+            /** Preview */
+            preview: components["schemas"]["CsvPreviewTxDTO"][];
+        };
+        /** CsvPreviewTxDTO */
+        CsvPreviewTxDTO: {
+            /** Line Number */
+            line_number: number;
+            /** Symbol */
+            symbol: string;
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "BUY" | "SELL";
+            /** Quantity */
+            quantity: string;
+            /** Price */
+            price: string;
+            /** Currency */
+            currency: string;
+            /** Fx Rate To Base */
+            fx_rate_to_base: string;
+            /** Fee */
+            fee: string;
+            /** Executed At */
+            executed_at: number;
+        };
+        /** CsvRowErrorDTO */
+        CsvRowErrorDTO: {
+            /** Line Number */
+            line_number: number;
+            /** Field */
+            field: string;
+            /** Error Code */
+            error_code: string;
+        };
+        /** CustomShocksDTO */
+        CustomShocksDTO: {
+            /** Equity Shock Pct */
+            equity_shock_pct: string;
+            /** Crypto Shock Pct */
+            crypto_shock_pct: string;
+            /** Fx Usd Pln Shock Pct */
+            fx_usd_pln_shock_pct: string;
         };
         /** DependencyHealth */
         DependencyHealth: {
@@ -204,6 +408,11 @@ export interface components {
             /** Is Stale */
             is_stale: boolean;
         };
+        /** HTTPValidationError */
+        HTTPValidationError: {
+            /** Detail */
+            detail?: components["schemas"]["ValidationError"][];
+        };
         /** InstrumentDTO */
         InstrumentDTO: {
             /** Symbol */
@@ -254,6 +463,31 @@ export interface components {
             /** Candles */
             candles: components["schemas"]["CandleDTO"][];
         };
+        /** PortfolioListItemDTO */
+        PortfolioListItemDTO: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Base Currency */
+            base_currency: string;
+            /** Is Demo */
+            is_demo: boolean;
+            /**
+             * Source Broker
+             * @enum {string}
+             */
+            source_broker: "demo" | "xtb" | "ibkr";
+            /** Transaction Count */
+            transaction_count: number;
+            /** Created At */
+            created_at: number;
+        };
+        /** PortfolioListResponse */
+        PortfolioListResponse: {
+            /** Portfolios */
+            portfolios: components["schemas"]["PortfolioListItemDTO"][];
+        };
         /** PortfolioPositionDTO */
         PortfolioPositionDTO: {
             /** Symbol */
@@ -293,6 +527,57 @@ export interface components {
             total_pnl_pct: string;
             /** Price Is Stale */
             price_is_stale: boolean;
+        };
+        /** PortfolioRiskResponse */
+        PortfolioRiskResponse: {
+            /** Portfolio Id */
+            portfolio_id: string;
+            /** Base Currency */
+            base_currency: string;
+            /**
+             * Benchmark Symbol
+             * @default SPY
+             */
+            benchmark_symbol: string;
+            /** As Of */
+            as_of: number;
+            /** Observation Days */
+            observation_days: number;
+            /** Risk Free Rate Annual Pct */
+            risk_free_rate_annual_pct: string;
+            /** Sharpe Ratio */
+            sharpe_ratio?: string | null;
+            /** Sortino Ratio */
+            sortino_ratio?: string | null;
+            /** Beta Vs Benchmark */
+            beta_vs_benchmark?: string | null;
+            /** Max Drawdown Pct */
+            max_drawdown_pct?: string | null;
+            /** Annualized Volatility Pct */
+            annualized_volatility_pct?: string | null;
+            /** Historical Var 95 Pct */
+            historical_var_95_pct?: string | null;
+            /** Historical Var 95 Base */
+            historical_var_95_base?: string | null;
+            /** Historical Var 99 Pct */
+            historical_var_99_pct?: string | null;
+            /** Historical Var 99 Base */
+            historical_var_99_base?: string | null;
+            /** Monte Carlo Var 95 Pct */
+            monte_carlo_var_95_pct?: string | null;
+            /** Monte Carlo Var 95 Base */
+            monte_carlo_var_95_base?: string | null;
+            /** Monte Carlo Var 99 Pct */
+            monte_carlo_var_99_pct?: string | null;
+            /** Monte Carlo Var 99 Base */
+            monte_carlo_var_99_base?: string | null;
+            /** Monte Carlo Simulations */
+            monte_carlo_simulations: number;
+            /** Monte Carlo Seed */
+            monte_carlo_seed?: number | null;
+            correlation_matrix: components["schemas"]["CorrelationMatrixDTO"];
+            /** Cache Hit */
+            cache_hit: boolean;
         };
         /** PortfolioSummaryResponse */
         PortfolioSummaryResponse: {
@@ -346,6 +631,123 @@ export interface components {
                 [key: string]: components["schemas"]["DependencyHealth"];
             };
         };
+        /** RebalanceAllocationDTO */
+        RebalanceAllocationDTO: {
+            /** Symbol */
+            symbol: string;
+            /** Current Value Base */
+            current_value_base: string;
+            /** Current Weight Pct */
+            current_weight_pct: string;
+            /** Target Weight Pct */
+            target_weight_pct: string;
+            /** Buy Amount Base */
+            buy_amount_base: string;
+            /** Post Value Base */
+            post_value_base: string;
+            /** Post Weight Pct */
+            post_weight_pct: string;
+            /** Drift Before Pct */
+            drift_before_pct: string;
+            /** Drift After Pct */
+            drift_after_pct: string;
+        };
+        /** RebalanceRequest */
+        RebalanceRequest: {
+            /** New Deposit Base */
+            new_deposit_base: string;
+            /** Target Weights */
+            target_weights: {
+                [key: string]: string;
+            };
+        };
+        /** RebalanceResponse */
+        RebalanceResponse: {
+            /** Portfolio Id */
+            portfolio_id: string;
+            /** Base Currency */
+            base_currency: string;
+            /** Current Total Value Base */
+            current_total_value_base: string;
+            /** New Deposit Base */
+            new_deposit_base: string;
+            /** Post Total Value Base */
+            post_total_value_base: string;
+            /** Allocated Total Base */
+            allocated_total_base: string;
+            /**
+             * Tax Events Count
+             * @default 0
+             * @constant
+             */
+            tax_events_count: 0;
+            /** Allocations */
+            allocations: components["schemas"]["RebalanceAllocationDTO"][];
+        };
+        /** StressTestPositionDTO */
+        StressTestPositionDTO: {
+            /** Symbol */
+            symbol: string;
+            /**
+             * Asset Class
+             * @enum {string}
+             */
+            asset_class: "crypto" | "equity" | "fx";
+            /** Currency */
+            currency: string;
+            /** Applied Asset Shock Pct */
+            applied_asset_shock_pct: string;
+            /** Applied Fx Shock Pct */
+            applied_fx_shock_pct: string;
+            /** Current Value Base */
+            current_value_base: string;
+            /** Stressed Value Base */
+            stressed_value_base: string;
+            /** Asset Shock Impact Base */
+            asset_shock_impact_base: string;
+            /** Fx Shock Impact Base */
+            fx_shock_impact_base: string;
+            /** Total Impact Base */
+            total_impact_base: string;
+            /** Total Impact Pct */
+            total_impact_pct: string;
+        };
+        /** StressTestRequest */
+        StressTestRequest: {
+            /**
+             * Scenario
+             * @enum {string}
+             */
+            scenario: "gfc_2008" | "covid_2020" | "rate_shock_2022" | "fx_shock_usd_pln" | "custom";
+            custom_shocks?: components["schemas"]["CustomShocksDTO"] | null;
+        };
+        /** StressTestResponse */
+        StressTestResponse: {
+            /** Portfolio Id */
+            portfolio_id: string;
+            /** Base Currency */
+            base_currency: string;
+            /**
+             * Scenario
+             * @enum {string}
+             */
+            scenario: "gfc_2008" | "covid_2020" | "rate_shock_2022" | "fx_shock_usd_pln" | "custom";
+            applied_shocks: components["schemas"]["CustomShocksDTO"];
+            /** Current Total Value Base */
+            current_total_value_base: string;
+            /** Stressed Total Value Base */
+            stressed_total_value_base: string;
+            /** Asset Shock Impact Base */
+            asset_shock_impact_base: string;
+            /** Fx Shock Impact Base */
+            fx_shock_impact_base: string;
+            /** Total Impact Base */
+            total_impact_base: string;
+            /** Total Impact Pct */
+            total_impact_pct: string;
+            /** Positions */
+            positions: components["schemas"]["StressTestPositionDTO"][];
+        };
         /** SystemHealthResponse */
         SystemHealthResponse: {
             /**
@@ -369,6 +771,19 @@ export interface components {
             workers: {
                 [key: string]: components["schemas"]["WorkerHealthDTO"];
             };
+        };
+        /** ValidationError */
+        ValidationError: {
+            /** Location */
+            loc: (string | number)[];
+            /** Message */
+            msg: string;
+            /** Error Type */
+            type: string;
+            /** Input */
+            input?: unknown;
+            /** Context */
+            ctx?: Record<string, never>;
         };
         /** WorkerHealthDTO */
         WorkerHealthDTO: {
@@ -588,6 +1003,328 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_portfolios_api_v1_portfolios_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortfolioListResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    import_portfolio_csv_api_v1_portfolio_import_csv_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_import_portfolio_csv_api_v1_portfolio_import_csv_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CsvImportResponse"];
+                };
+            };
+            /** @description Content Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_portfolio_summary_api_v1_portfolio__portfolio_id__summary_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                portfolio_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortfolioSummaryResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_portfolio_risk_api_v1_portfolio__portfolio_id__risk_get: {
+        parameters: {
+            query?: {
+                seed?: number | null;
+            };
+            header?: never;
+            path: {
+                portfolio_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortfolioRiskResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    run_portfolio_stress_test_api_v1_portfolio__portfolio_id__stress_test_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                portfolio_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StressTestRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StressTestResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    rebalance_portfolio_api_v1_portfolio__portfolio_id__rebalance_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                portfolio_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RebalanceRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RebalanceResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -1,26 +1,66 @@
+import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
-from typing import Protocol
+from typing import Any, Protocol
+from uuid import UUID
 
 from scryer.config import Settings
 from scryer.domain.money import (
     InsufficientPositionError,
     fx_pair_for,
+    normalize_fx_currency,
     q2,
     q8,
 )
 from scryer.schemas.market import AssetClass
 from scryer.schemas.portfolio import PortfolioPositionDTO, PortfolioSummaryResponse
+from scryer.schemas.risk import (
+    CustomShocksDTO,
+    RebalanceAllocationDTO,
+    RebalanceResponse,
+    StressScenario,
+    StressTestPositionDTO,
+    StressTestResponse,
+)
 from scryer.services.fx_repo import FxRepo
 from scryer.services.portfolio_repo import PortfolioRecord, PortfolioRepo
 
 _ZERO = Decimal("0")
 _ZERO_2 = Decimal("0.00")
+_PENNY = Decimal("0.01")
 _ONE = Decimal("1")
 _HUNDRED = Decimal("100")
 _TRADING_DAYS_PER_YEAR = Decimal("252")
+_ASSET_SHOCK_MIN = Decimal("-100.00")
+_ASSET_SHOCK_MAX = Decimal("500.00")
+_FX_SHOCK_MIN = Decimal("-99.99")
+_FX_SHOCK_MAX = Decimal("500.00")
+_SYMBOL_RE = re.compile(r"^[A-Z0-9][A-Z0-9.\-]{0,19}$")
+
+_STRESS_PRESETS: dict[str, CustomShocksDTO] = {
+    "gfc_2008": CustomShocksDTO(
+        equity_shock_pct=Decimal("-50.00"),
+        crypto_shock_pct=Decimal("-70.00"),
+        fx_usd_pln_shock_pct=Decimal("25.00"),
+    ),
+    "covid_2020": CustomShocksDTO(
+        equity_shock_pct=Decimal("-34.00"),
+        crypto_shock_pct=Decimal("-50.00"),
+        fx_usd_pln_shock_pct=Decimal("10.00"),
+    ),
+    "rate_shock_2022": CustomShocksDTO(
+        equity_shock_pct=Decimal("-25.00"),
+        crypto_shock_pct=Decimal("-65.00"),
+        fx_usd_pln_shock_pct=Decimal("18.00"),
+    ),
+    "fx_shock_usd_pln": CustomShocksDTO(
+        equity_shock_pct=Decimal("0.00"),
+        crypto_shock_pct=Decimal("0.00"),
+        fx_usd_pln_shock_pct=Decimal("-15.00"),
+    ),
+}
 
 
 class PortfolioNotFoundError(Exception):
@@ -41,6 +81,24 @@ class MarketDataUnavailableError(Exception):
     def __init__(self, symbols: Sequence[str]) -> None:
         self.symbols = sorted(symbols)
         super().__init__(f"Market data unavailable for symbols: {', '.join(self.symbols)}")
+
+
+class StressTestValidationError(Exception):
+    """Raised when stress test scenario or custom shocks are invalid."""
+
+    def __init__(self, meta: dict[str, Any] | None = None) -> None:
+        self.error_code = "ERR_STRESS_INVALID_CUSTOM_SHOCKS"
+        self.meta: dict[str, Any] = meta if meta is not None else {}
+        super().__init__(self.error_code)
+
+
+class RebalanceValidationError(Exception):
+    """Raised when rebalance deposit or target weights are invalid."""
+
+    def __init__(self, error_code: str, meta: dict[str, Any] | None = None) -> None:
+        self.error_code = error_code
+        self.meta: dict[str, Any] = meta if meta is not None else {}
+        super().__init__(error_code)
 
 
 class TransactionLike(Protocol):
@@ -76,6 +134,7 @@ class TransactionLike(Protocol):
 class PriceSnapshot:
     price: Decimal
     time: datetime
+    is_fallback: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -283,6 +342,10 @@ def _latest_on_or_before(
     return series[best_date]
 
 
+def _norm_zero_2(value: Decimal) -> Decimal:
+    return _ZERO_2 if value == _ZERO_2 else value
+
+
 def build_daily_equity_curve(
     *,
     transactions: Sequence[TransactionLike],
@@ -292,6 +355,26 @@ def build_daily_equity_curve(
     as_of: datetime,
     max_staleness_days: int = 7,
 ) -> list[tuple[Decimal, Decimal]]:
+    dated = build_daily_equity_curve_dated(
+        transactions=transactions,
+        daily_closes=daily_closes,
+        fx_history=fx_history,
+        base_currency=base_currency,
+        as_of=as_of,
+        max_staleness_days=max_staleness_days,
+    )
+    return [(val, flow) for _, val, flow in dated]
+
+
+def build_daily_equity_curve_dated(
+    *,
+    transactions: Sequence[TransactionLike],
+    daily_closes: Mapping[str, Mapping[date, Decimal]],
+    fx_history: Mapping[str, Mapping[date, Decimal]],
+    base_currency: str,
+    as_of: datetime,
+    max_staleness_days: int = 7,
+) -> list[tuple[date, Decimal, Decimal]]:
     if not transactions:
         return []
 
@@ -312,7 +395,7 @@ def build_daily_equity_curve(
                 candidate_dates_set.add(d)
     candidate_dates = sorted(candidate_dates_set)
 
-    curve: list[tuple[Decimal, Decimal]] = []
+    curve: list[tuple[date, Decimal, Decimal]] = []
     prev_included_date: date | None = None
 
     for d_i in candidate_dates:
@@ -368,7 +451,7 @@ def build_daily_equity_curve(
                     else:
                         net_flow -= gross_base - tx.fee
 
-        curve.append((day_value, net_flow))
+        curve.append((d_i, day_value, net_flow))
         prev_included_date = d_i
 
     return curve
@@ -453,7 +536,9 @@ def evaluate_positions_summary(
         )
 
         stale_delta = equity_stale_delta if pos.asset_class == "equity" else crypto_stale_delta
-        price_is_stale = (now_utc - _ensure_utc(price_snap.time)) > stale_delta
+        price_is_stale = price_snap.is_fallback or (
+            (now_utc - _ensure_utc(price_snap.time)) > stale_delta
+        )
 
         total_value_base += market_value_base
         raw_positions.append(
@@ -570,6 +655,17 @@ class PortfolioEngine:
 
         return await self.evaluate_portfolio(portfolio, as_of=as_of)
 
+    async def evaluate_portfolio_by_id(
+        self,
+        portfolio_id: UUID,
+        as_of: datetime | None = None,
+    ) -> PortfolioSummaryResponse:
+        portfolio = await self._portfolio_repo.get_portfolio_by_id(portfolio_id)
+        if portfolio is None:
+            raise PortfolioNotFoundError(f"Portfolio {portfolio_id} not found")
+
+        return await self.evaluate_portfolio(portfolio, as_of=as_of)
+
     async def evaluate_portfolio(
         self,
         portfolio: PortfolioRecord,
@@ -618,7 +714,22 @@ class PortfolioEngine:
         }
         missing_symbols = [sym for sym in open_symbols if sym not in latest_price_map]
         if missing_symbols:
-            raise MarketDataUnavailableError(missing_symbols)
+            if portfolio.is_demo:
+                raise MarketDataUnavailableError(missing_symbols)
+            ordered_txs = sorted(
+                transactions,
+                key=lambda tx: (_ensure_utc(tx.executed_at), str(tx.id)),
+            )
+            latest_tx_by_sym: dict[str, TransactionLike] = {}
+            for tx in ordered_txs:
+                latest_tx_by_sym[tx.symbol.strip().upper()] = tx
+            for sym in missing_symbols:
+                last_tx = latest_tx_by_sym[sym]
+                latest_price_map[sym] = PriceSnapshot(
+                    price=last_tx.price,
+                    time=_ensure_utc(last_tx.executed_at),
+                    is_fallback=True,
+                )
 
         all_tx_symbols = sorted({tx.symbol.strip().upper() for tx in transactions})
         all_tx_pairs = sorted(
@@ -666,3 +777,273 @@ class PortfolioEngine:
             feed_stale_threshold_seconds=self._settings.feed_stale_threshold_seconds,
             equity_stale_threshold_hours=self._settings.equity_stale_threshold_hours,
         )
+
+
+def _resolve_applied_shocks(
+    scenario: StressScenario,
+    custom_shocks: CustomShocksDTO | None,
+) -> CustomShocksDTO:
+    if scenario == "custom":
+        if custom_shocks is None:
+            raise StressTestValidationError({"reason": "custom_shocks_required"})
+        eq = custom_shocks.equity_shock_pct
+        cr = custom_shocks.crypto_shock_pct
+        fx = custom_shocks.fx_usd_pln_shock_pct
+        if not (eq.is_finite() and cr.is_finite() and fx.is_finite()):
+            raise StressTestValidationError({"reason": "non_finite_shock"})
+        if not (_ASSET_SHOCK_MIN <= eq <= _ASSET_SHOCK_MAX):
+            raise StressTestValidationError({"field": "equity_shock_pct"})
+        if not (_ASSET_SHOCK_MIN <= cr <= _ASSET_SHOCK_MAX):
+            raise StressTestValidationError({"field": "crypto_shock_pct"})
+        if not (_FX_SHOCK_MIN <= fx <= _FX_SHOCK_MAX):
+            raise StressTestValidationError({"field": "fx_usd_pln_shock_pct"})
+        return CustomShocksDTO(
+            equity_shock_pct=_norm_zero_2(q2(eq)),
+            crypto_shock_pct=_norm_zero_2(q2(cr)),
+            fx_usd_pln_shock_pct=_norm_zero_2(q2(fx)),
+        )
+
+    if custom_shocks is not None:
+        raise StressTestValidationError({"reason": "custom_shocks_not_allowed"})
+
+    preset = _STRESS_PRESETS.get(scenario)
+    if preset is None:
+        raise StressTestValidationError({"scenario": scenario})
+    return preset
+
+
+def run_stress_test(
+    *,
+    summary: PortfolioSummaryResponse,
+    scenario: StressScenario,
+    custom_shocks: CustomShocksDTO | None = None,
+) -> StressTestResponse:
+    applied = _resolve_applied_shocks(scenario, custom_shocks)
+    base_ccy = summary.base_currency.strip().upper()
+
+    stressed_positions: list[StressTestPositionDTO] = []
+    for pos in summary.positions:
+        v0 = _norm_zero_2(q2(pos.market_value_base))
+        if pos.asset_class == "equity":
+            applied_asset_shock = applied.equity_shock_pct
+        elif pos.asset_class == "crypto":
+            applied_asset_shock = applied.crypto_shock_pct
+        else:
+            applied_asset_shock = _ZERO_2
+
+        s_asset = applied_asset_shock / _HUNDRED
+
+        is_usd_exposed = normalize_fx_currency(pos.currency) == "USD" and base_ccy != "USD"
+        applied_fx_shock = applied.fx_usd_pln_shock_pct if is_usd_exposed else _ZERO_2
+        s_fx = applied_fx_shock / _HUNDRED
+
+        v_stressed = _norm_zero_2(q2(v0 * (_ONE + s_asset) * (_ONE + s_fx)))
+        total_impact_base = _norm_zero_2(v_stressed - v0)
+        if applied_fx_shock == _ZERO_2:
+            asset_shock_impact_base = total_impact_base
+            fx_shock_impact_base = _ZERO_2
+        elif applied_asset_shock == _ZERO_2:
+            asset_shock_impact_base = _ZERO_2
+            fx_shock_impact_base = total_impact_base
+        else:
+            asset_shock_impact_base = _norm_zero_2(q2(v0 * s_asset))
+            fx_shock_impact_base = _norm_zero_2(total_impact_base - asset_shock_impact_base)
+        total_impact_pct = (
+            _norm_zero_2(q2((total_impact_base / v0) * _HUNDRED)) if v0 > _ZERO_2 else _ZERO_2
+        )
+
+        stressed_positions.append(
+            StressTestPositionDTO(
+                symbol=pos.symbol,
+                asset_class=pos.asset_class,
+                currency=pos.currency,
+                applied_asset_shock_pct=applied_asset_shock,
+                applied_fx_shock_pct=applied_fx_shock,
+                current_value_base=v0,
+                stressed_value_base=v_stressed,
+                asset_shock_impact_base=asset_shock_impact_base,
+                fx_shock_impact_base=fx_shock_impact_base,
+                total_impact_base=total_impact_base,
+                total_impact_pct=total_impact_pct,
+            )
+        )
+
+    current_total = _norm_zero_2(
+        sum((p.current_value_base for p in stressed_positions), start=_ZERO_2)
+    )
+    stressed_total = _norm_zero_2(
+        sum((p.stressed_value_base for p in stressed_positions), start=_ZERO_2)
+    )
+    asset_total = _norm_zero_2(
+        sum((p.asset_shock_impact_base for p in stressed_positions), start=_ZERO_2)
+    )
+    fx_total = _norm_zero_2(
+        sum((p.fx_shock_impact_base for p in stressed_positions), start=_ZERO_2)
+    )
+    impact_total = _norm_zero_2(
+        sum((p.total_impact_base for p in stressed_positions), start=_ZERO_2)
+    )
+    impact_total_pct = (
+        _norm_zero_2(q2((impact_total / current_total) * _HUNDRED))
+        if current_total > _ZERO_2
+        else _ZERO_2
+    )
+
+    return StressTestResponse(
+        portfolio_id=summary.portfolio_id,
+        base_currency=summary.base_currency,
+        scenario=scenario,
+        applied_shocks=applied,
+        current_total_value_base=current_total,
+        stressed_total_value_base=stressed_total,
+        asset_shock_impact_base=asset_total,
+        fx_shock_impact_base=fx_total,
+        total_impact_base=impact_total,
+        total_impact_pct=impact_total_pct,
+        positions=stressed_positions,
+    )
+
+
+def compute_tax_aware_rebalance(
+    *,
+    summary: PortfolioSummaryResponse,
+    new_deposit_base: Decimal,
+    target_weights: Mapping[str, Decimal],
+) -> RebalanceResponse:
+    if not new_deposit_base.is_finite():
+        raise RebalanceValidationError(
+            "ERR_REBALANCE_INVALID_DEPOSIT",
+            {"reason": "non_finite"},
+        )
+    deposit = q2(new_deposit_base)
+    if deposit < _PENNY:
+        raise RebalanceValidationError(
+            "ERR_REBALANCE_INVALID_DEPOSIT",
+            {"new_deposit_base": format(new_deposit_base, "f")},
+        )
+
+    if not target_weights:
+        raise RebalanceValidationError(
+            "ERR_REBALANCE_INVALID_WEIGHTS",
+            {"reason": "empty_target_weights"},
+        )
+
+    normalized_weights: dict[str, Decimal] = {}
+    for raw_sym, raw_w in target_weights.items():
+        sym = raw_sym.strip().upper()
+        if not sym or not _SYMBOL_RE.fullmatch(sym):
+            raise RebalanceValidationError(
+                "ERR_REBALANCE_INVALID_WEIGHTS",
+                {"symbol": raw_sym},
+            )
+        if sym in normalized_weights:
+            raise RebalanceValidationError(
+                "ERR_REBALANCE_INVALID_WEIGHTS",
+                {"duplicate_symbol": sym},
+            )
+        if not raw_w.is_finite() or raw_w < _ZERO:
+            raise RebalanceValidationError(
+                "ERR_REBALANCE_INVALID_WEIGHTS",
+                {"symbol": sym},
+            )
+        normalized_weights[sym] = raw_w
+
+    weight_sum = sum(normalized_weights.values(), start=_ZERO)
+    if weight_sum != _HUNDRED:
+        raise RebalanceValidationError(
+            "ERR_REBALANCE_INVALID_WEIGHTS",
+            {"sum": format(weight_sum, "f")},
+        )
+
+    held_values: dict[str, Decimal] = {
+        pos.symbol.strip().upper(): _norm_zero_2(q2(pos.market_value_base))
+        for pos in summary.positions
+    }
+    all_symbols = sorted(set(held_values.keys()) | set(normalized_weights.keys()))
+
+    v_curr = _norm_zero_2(sum(held_values.values(), start=_ZERO_2))
+    v_post = _norm_zero_2(v_curr + deposit)
+
+    deficits: dict[str, Decimal] = {}
+    for sym in all_symbols:
+        w_s = normalized_weights.get(sym, _ZERO)
+        target_val = v_post * (w_s / _HUNDRED)
+        curr_val = held_values.get(sym, _ZERO_2)
+        deficits[sym] = max(_ZERO, target_val - curr_val)
+
+    total_deficit = sum(deficits.values(), start=_ZERO)
+
+    raw_buys: dict[str, Decimal] = {}
+    buys: dict[str, Decimal] = {}
+    for sym in all_symbols:
+        if total_deficit > _ZERO:
+            raw_val = deposit * (deficits[sym] / total_deficit)
+        else:
+            raw_val = deposit * (normalized_weights.get(sym, _ZERO) / _HUNDRED)
+        raw_buys[sym] = raw_val
+        buys[sym] = _norm_zero_2(q2(raw_val))
+
+    remainder = deposit - sum(buys.values(), start=_ZERO_2)
+    while remainder > _ZERO_2:
+        eligible = [sym for sym in all_symbols if raw_buys[sym] > _ZERO]
+        if not eligible:
+            break
+        best = min(
+            eligible,
+            key=lambda sym: (-(raw_buys[sym] - buys[sym]), -deficits[sym], sym),
+        )
+        buys[best] = buys[best] + _PENNY
+        remainder -= _PENNY
+
+    while remainder < _ZERO_2:
+        eligible = [sym for sym in all_symbols if buys[sym] >= _PENNY]
+        if not eligible:
+            break
+        best = min(
+            eligible,
+            key=lambda sym: (raw_buys[sym] - buys[sym], sym),
+        )
+        buys[best] = buys[best] - _PENNY
+        remainder += _PENNY
+
+    allocations: list[RebalanceAllocationDTO] = []
+    for sym in all_symbols:
+        curr_val = held_values.get(sym, _ZERO_2)
+        w_target = _norm_zero_2(q2(normalized_weights.get(sym, _ZERO)))
+        curr_weight = (
+            _norm_zero_2(q2((curr_val / v_curr) * _HUNDRED)) if v_curr > _ZERO_2 else _ZERO_2
+        )
+        buy_amt = _norm_zero_2(buys[sym])
+        post_val = _norm_zero_2(q2(curr_val + buy_amt))
+        post_weight = (
+            _norm_zero_2(q2((post_val / v_post) * _HUNDRED)) if v_post > _ZERO_2 else _ZERO_2
+        )
+        drift_before = _norm_zero_2(q2(curr_weight - w_target))
+        drift_after = _norm_zero_2(q2(post_weight - w_target))
+
+        allocations.append(
+            RebalanceAllocationDTO(
+                symbol=sym,
+                current_value_base=curr_val,
+                current_weight_pct=curr_weight,
+                target_weight_pct=w_target,
+                buy_amount_base=buy_amt,
+                post_value_base=post_val,
+                post_weight_pct=post_weight,
+                drift_before_pct=drift_before,
+                drift_after_pct=drift_after,
+            )
+        )
+
+    allocated_total = _norm_zero_2(sum((a.buy_amount_base for a in allocations), start=_ZERO_2))
+
+    return RebalanceResponse(
+        portfolio_id=summary.portfolio_id,
+        base_currency=summary.base_currency,
+        current_total_value_base=v_curr,
+        new_deposit_base=deposit,
+        post_total_value_base=v_post,
+        allocated_total_base=allocated_total,
+        tax_events_count=0,
+        allocations=allocations,
+    )

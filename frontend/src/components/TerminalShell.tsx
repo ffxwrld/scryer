@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFxRates } from '../hooks/useFxRates';
 import { useMarketStream } from '../hooks/useMarketStream';
+import { usePortfolios } from '../hooks/usePortfolios';
 import { usePortfolioSummary } from '../hooks/usePortfolioSummary';
 import { fetchCandles, fetchInstruments } from '../lib/marketApi';
 import type {
@@ -13,7 +14,8 @@ import type {
 import { CandleChart } from './CandleChart';
 import { DemoPortfolioDock } from './DemoPortfolioDock';
 import { IntelligencePanel, type WatchlistQuote } from './IntelligencePanel';
-import { LeftRail } from './LeftRail';
+import { type ActiveView, LeftRail } from './LeftRail';
+import { RiskLabView } from './RiskLabView';
 import { SystemStatusBar } from './SystemStatusBar';
 import { TopBar } from './TopBar';
 
@@ -30,6 +32,8 @@ function computeBarChangePercent(candle: ChartCandle | null): number | null {
 }
 
 export function TerminalShell() {
+  const [activeView, setActiveView] = useState<ActiveView>('terminal');
+  const [activePortfolioId, setActivePortfolioId] = useState<string | null>(null);
   const [instruments, setInstruments] = useState<InstrumentDTO[]>([]);
   const [loadingInstruments, setLoadingInstruments] = useState<boolean>(true);
   const [activeSymbol, setActiveSymbol] = useState<string>('BTCUSDT');
@@ -43,7 +47,16 @@ export function TerminalShell() {
   const [loadedLatestPrice, setLoadedLatestPrice] = useState<string | null>(null);
   const [loadedLatestTime, setLoadedLatestTime] = useState<number | null>(null);
 
-  const portfolioSummary = usePortfolioSummary();
+  const portfoliosState = usePortfolios();
+  const resolvedPortfolioId = useMemo(() => {
+    if (activePortfolioId) {
+      return activePortfolioId;
+    }
+    const demo = portfoliosState.portfolios.find((p) => p.is_demo);
+    return demo?.id ?? portfoliosState.portfolios[0]?.id ?? null;
+  }, [activePortfolioId, portfoliosState.portfolios]);
+
+  const portfolioSummary = usePortfolioSummary(resolvedPortfolioId);
   const fxRates = useFxRates();
 
   const chartTickHandlerRef = useRef<((msg: WsCandleMessage) => void) | null>(null);
@@ -228,9 +241,17 @@ export function TerminalShell() {
     [streamState.lastTickTime, loadedLatestTime],
   );
 
+  const handlePortfolioImported = useCallback(
+    (newPortfolioId: string) => {
+      setActivePortfolioId(newPortfolioId);
+      portfoliosState.refresh();
+    },
+    [portfoliosState],
+  );
+
   return (
     <div className="scryer-shell" data-intel-collapsed={intelCollapsed ? 'true' : 'false'}>
-      <LeftRail />
+      <LeftRail activeView={activeView} onSelectView={setActiveView} />
 
       <TopBar
         instruments={instruments}
@@ -246,24 +267,40 @@ export function TerminalShell() {
       />
 
       <main className="scryer-main flex flex-col overflow-hidden bg-canvas">
-        <CandleChart
-          symbol={activeSymbol}
-          interval={activeInterval}
-          timezoneMode={timezoneMode}
-          feedStatus={streamState.feedStatus}
-          liveTickHandlerRef={chartTickHandlerRef}
-          onLatestBarLoaded={handleLatestBarLoaded}
-        />
+        {activeView === 'terminal' ? (
+          <>
+            <CandleChart
+              symbol={activeSymbol}
+              interval={activeInterval}
+              timezoneMode={timezoneMode}
+              feedStatus={streamState.feedStatus}
+              liveTickHandlerRef={chartTickHandlerRef}
+              onLatestBarLoaded={handleLatestBarLoaded}
+            />
 
-        <DemoPortfolioDock
-          summary={portfolioSummary.data}
-          loading={portfolioSummary.loading}
-          error={portfolioSummary.error}
-          activeSymbol={activeSymbol}
-          timezoneMode={timezoneMode}
-          onSelectSymbol={handleSelectSymbol}
-          onRetry={portfolioSummary.refresh}
-        />
+            <DemoPortfolioDock
+              summary={portfolioSummary.data}
+              loading={portfolioSummary.loading}
+              error={portfolioSummary.error}
+              activeSymbol={activeSymbol}
+              timezoneMode={timezoneMode}
+              onSelectSymbol={handleSelectSymbol}
+              onRetry={portfolioSummary.refresh}
+            />
+          </>
+        ) : (
+          <RiskLabView
+            portfolios={portfoliosState.portfolios}
+            portfoliosLoading={portfoliosState.loading}
+            portfoliosError={portfoliosState.error}
+            activePortfolioId={resolvedPortfolioId}
+            summary={portfolioSummary.data}
+            timezoneMode={timezoneMode}
+            onSelectPortfolio={setActivePortfolioId}
+            onRefreshPortfolios={portfoliosState.refresh}
+            onPortfolioImported={handlePortfolioImported}
+          />
+        )}
       </main>
 
       {!intelCollapsed && (

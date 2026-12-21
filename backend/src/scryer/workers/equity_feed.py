@@ -4,6 +4,7 @@ import io
 import json
 import random
 import time
+from collections.abc import Sequence
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from typing import Protocol
@@ -377,12 +378,109 @@ class EquityFeedWorker:
         redis_client: Redis,
         provider: EquityFeedProvider | None = None,
         worker_health: WorkerHealthRegistry | None = None,
+        in_flight_backfills: set[str] | None = None,
     ) -> None:
         self._settings = settings
         self._repo = repo
         self._redis = redis_client
         self._provider = provider
         self._worker_health = worker_health
+        self._in_flight_backfills: set[str] = (
+            in_flight_backfills if in_flight_backfills is not None else set()
+        )
+
+    async def _load_active_equity_symbols(self) -> list[str]:
+        instruments = await self._repo.list_instruments(active_only=True)
+        db_symbols = [
+            inst.symbol.strip().upper()
+            for inst in instruments
+            if inst.asset_class == "equity" and inst.symbol.strip()
+        ]
+        if db_symbols:
+            return list(dict.fromkeys(db_symbols))
+        return self._settings.tracked_equity_symbol_list()
+
+    async def backfill_symbols(
+        self,
+        symbols: Sequence[str],
+        stop_event: asyncio.Event,
+    ) -> None:
+        normalized = list(dict.fromkeys(s.strip().upper() for s in symbols if s.strip()))
+        if not normalized or stop_event.is_set():
+            return
+
+        async with httpx.AsyncClient(timeout=15) as http_client:
+            provider = self._provider or FallbackEquityFeedProvider(
+                primary=YahooEquityFeedProvider(client=http_client, settings=self._settings),
+                secondary=StooqEquityFeedProvider(client=http_client, settings=self._settings),
+            )
+
+            for idx, symbol in enumerate(normalized):
+                if stop_event.is_set():
+                    return
+                if symbol in self._in_flight_backfills:
+                    continue
+
+                self._in_flight_backfills.add(symbol)
+                try:
+                    candles_1m: list[CandleUpsertRow] = []
+                    candles_1d: list[CandleUpsertRow] = []
+
+                    try:
+                        candles_1m = await provider.fetch_1m_candles(symbol, range_str="5d")
+                        if candles_1m:
+                            await self._repo.upsert_candles_1m(candles_1m)
+                    except asyncio.CancelledError:
+                        raise
+                    except Exception as exc:
+                        logger.warning(
+                            "equity_ondemand_1m_backfill_failed",
+                            symbol=symbol,
+                            error=str(exc),
+                        )
+
+                    if await _pace_request(stop_event):
+                        return
+
+                    try:
+                        candles_1d = await provider.fetch_daily_candles(symbol, range_str="6mo")
+                        if candles_1d:
+                            await self._repo.upsert_candles_1d(candles_1d)
+                    except asyncio.CancelledError:
+                        raise
+                    except Exception as exc:
+                        logger.warning(
+                            "equity_ondemand_1d_backfill_failed",
+                            symbol=symbol,
+                            error=str(exc),
+                        )
+
+                    latest = (
+                        candles_1m[-1] if candles_1m else (candles_1d[-1] if candles_1d else None)
+                    )
+                    if latest is not None:
+                        try:
+                            await self._publish_latest_candle(symbol, latest)
+                        except asyncio.CancelledError:
+                            raise
+                        except Exception as exc:
+                            logger.warning(
+                                "equity_ondemand_publish_failed",
+                                symbol=symbol,
+                                error=str(exc),
+                            )
+
+                    logger.info(
+                        "equity_ondemand_backfill_completed",
+                        symbol=symbol,
+                        count_1m=len(candles_1m),
+                        count_1d=len(candles_1d),
+                    )
+                finally:
+                    self._in_flight_backfills.discard(symbol)
+
+                if idx < len(normalized) - 1 and await _pace_request(stop_event):
+                    return
 
     async def _publish_latest_candle(
         self,
@@ -417,7 +515,7 @@ class EquityFeedWorker:
         await self._redis.publish(f"market:kline:{symbol}", ws_msg.model_dump_json())
 
     async def run_session(self, stop_event: asyncio.Event) -> None:
-        symbols = self._settings.tracked_equity_symbol_list()
+        symbols = await self._load_active_equity_symbols()
         if not symbols:
             await stop_event.wait()
             return
@@ -433,50 +531,60 @@ class EquityFeedWorker:
             for idx, symbol in enumerate(symbols):
                 if stop_event.is_set():
                     return
+                if symbol in self._in_flight_backfills:
+                    continue
 
-                candles_1m: list[CandleUpsertRow] = []
-                candles_1d: list[CandleUpsertRow] = []
-                symbol_succeeded = False
+                self._in_flight_backfills.add(symbol)
                 try:
-                    candles_1m = await provider.fetch_1m_candles(symbol, range_str="5d")
-                    if candles_1m:
-                        await self._repo.upsert_candles_1m(candles_1m)
-                        symbol_succeeded = True
-                except Exception as exc:
-                    logger.warning(
-                        "equity_startup_1m_backfill_failed",
+                    candles_1m: list[CandleUpsertRow] = []
+                    candles_1d: list[CandleUpsertRow] = []
+                    symbol_succeeded = False
+                    try:
+                        candles_1m = await provider.fetch_1m_candles(symbol, range_str="5d")
+                        if candles_1m:
+                            await self._repo.upsert_candles_1m(candles_1m)
+                            symbol_succeeded = True
+                    except asyncio.CancelledError:
+                        raise
+                    except Exception as exc:
+                        logger.warning(
+                            "equity_startup_1m_backfill_failed",
+                            symbol=symbol,
+                            error=str(exc),
+                        )
+
+                    if await _pace_request(stop_event):
+                        return
+
+                    try:
+                        candles_1d = await provider.fetch_daily_candles(symbol, range_str="6mo")
+                        if candles_1d:
+                            await self._repo.upsert_candles_1d(candles_1d)
+                            latest_daily_by_symbol[symbol] = candles_1d[-1]
+                            symbol_succeeded = True
+                    except asyncio.CancelledError:
+                        raise
+                    except Exception as exc:
+                        logger.warning(
+                            "equity_startup_1d_backfill_failed",
+                            symbol=symbol,
+                            error=str(exc),
+                        )
+
+                    if symbol_succeeded:
+                        backfill_successes += 1
+
+                    latest = candles_1m[-1] if candles_1m else latest_daily_by_symbol.get(symbol)
+                    if latest is not None:
+                        await self._publish_latest_candle(symbol, latest)
+                    logger.info(
+                        "equity_backfill_completed",
                         symbol=symbol,
-                        error=str(exc),
+                        count_1m=len(candles_1m),
+                        count_1d=len(candles_1d),
                     )
-
-                if await _pace_request(stop_event):
-                    return
-
-                try:
-                    candles_1d = await provider.fetch_daily_candles(symbol, range_str="6mo")
-                    if candles_1d:
-                        await self._repo.upsert_candles_1d(candles_1d)
-                        latest_daily_by_symbol[symbol] = candles_1d[-1]
-                        symbol_succeeded = True
-                except Exception as exc:
-                    logger.warning(
-                        "equity_startup_1d_backfill_failed",
-                        symbol=symbol,
-                        error=str(exc),
-                    )
-
-                if symbol_succeeded:
-                    backfill_successes += 1
-
-                latest = candles_1m[-1] if candles_1m else latest_daily_by_symbol.get(symbol)
-                if latest is not None:
-                    await self._publish_latest_candle(symbol, latest)
-                logger.info(
-                    "equity_backfill_completed",
-                    symbol=symbol,
-                    count_1m=len(candles_1m),
-                    count_1d=len(candles_1d),
-                )
+                finally:
+                    self._in_flight_backfills.discard(symbol)
                 if idx < len(symbols) - 1 and await _pace_request(stop_event):
                     return
 
@@ -499,48 +607,62 @@ class EquityFeedWorker:
                 except TimeoutError:
                     pass
 
+                symbols = await self._load_active_equity_symbols()
                 poll_successes = 0
                 for idx, symbol in enumerate(symbols):
                     if stop_event.is_set():
                         return
-                    symbol_succeeded = False
-                    candles_1m = []
-                    try:
-                        candles_1m = await provider.fetch_1m_candles(symbol, range_str="1d")
-                        if candles_1m:
-                            await self._repo.upsert_candles_1m(candles_1m)
-                            symbol_succeeded = True
-                    except Exception as exc:
-                        logger.warning(
-                            "equity_poll_1m_failed",
-                            symbol=symbol,
-                            error=str(exc),
-                        )
+                    if symbol in self._in_flight_backfills:
+                        continue
 
-                    if candles_1m:
-                        await self._publish_latest_candle(symbol, candles_1m[-1])
-                    else:
-                        if await _pace_request(stop_event):
-                            return
+                    self._in_flight_backfills.add(symbol)
+                    try:
+                        symbol_succeeded = False
+                        candles_1m = []
                         try:
-                            candles_1d = await provider.fetch_daily_candles(symbol, range_str="5d")
-                            if candles_1d:
-                                await self._repo.upsert_candles_1d(candles_1d)
-                                latest_daily_by_symbol[symbol] = candles_1d[-1]
+                            candles_1m = await provider.fetch_1m_candles(symbol, range_str="1d")
+                            if candles_1m:
+                                await self._repo.upsert_candles_1m(candles_1m)
                                 symbol_succeeded = True
+                        except asyncio.CancelledError:
+                            raise
                         except Exception as exc:
                             logger.warning(
-                                "equity_poll_1d_failed",
+                                "equity_poll_1m_failed",
                                 symbol=symbol,
                                 error=str(exc),
                             )
 
-                        fallback_latest = latest_daily_by_symbol.get(symbol)
-                        if fallback_latest is not None:
-                            await self._publish_latest_candle(symbol, fallback_latest)
+                        if candles_1m:
+                            await self._publish_latest_candle(symbol, candles_1m[-1])
+                        else:
+                            if await _pace_request(stop_event):
+                                return
+                            try:
+                                candles_1d = await provider.fetch_daily_candles(
+                                    symbol, range_str="5d"
+                                )
+                                if candles_1d:
+                                    await self._repo.upsert_candles_1d(candles_1d)
+                                    latest_daily_by_symbol[symbol] = candles_1d[-1]
+                                    symbol_succeeded = True
+                            except asyncio.CancelledError:
+                                raise
+                            except Exception as exc:
+                                logger.warning(
+                                    "equity_poll_1d_failed",
+                                    symbol=symbol,
+                                    error=str(exc),
+                                )
 
-                    if symbol_succeeded:
-                        poll_successes += 1
+                            fallback_latest = latest_daily_by_symbol.get(symbol)
+                            if fallback_latest is not None:
+                                await self._publish_latest_candle(symbol, fallback_latest)
+
+                        if symbol_succeeded:
+                            poll_successes += 1
+                    finally:
+                        self._in_flight_backfills.discard(symbol)
 
                     if idx < len(symbols) - 1 and await _pace_request(stop_event):
                         return
@@ -561,12 +683,14 @@ async def run_equity_feed_session(
     redis_client: Redis,
     stop_event: asyncio.Event,
     worker_health: WorkerHealthRegistry | None = None,
+    in_flight_backfills: set[str] | None = None,
 ) -> None:
     worker = EquityFeedWorker(
         settings=settings,
         repo=repo,
         redis_client=redis_client,
         worker_health=worker_health,
+        in_flight_backfills=in_flight_backfills,
     )
     await worker.run_session(stop_event)
 
@@ -577,6 +701,7 @@ async def supervise_equity_worker(
     redis_client: Redis,
     stop_event: asyncio.Event,
     worker_health: WorkerHealthRegistry | None = None,
+    in_flight_backfills: set[str] | None = None,
 ) -> None:
     backoff = 1.0
     while not stop_event.is_set():
@@ -588,6 +713,7 @@ async def supervise_equity_worker(
                 redis_client=redis_client,
                 stop_event=stop_event,
                 worker_health=worker_health,
+                in_flight_backfills=in_flight_backfills,
             )
             backoff = 1.0
         except asyncio.CancelledError:

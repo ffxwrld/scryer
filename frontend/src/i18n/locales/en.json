@@ -186,13 +186,221 @@
       "nbp_fx": "NBP FX Rates"
     }
   },
+  "risk": {
+    "title": "Risk & Stress Lab",
+    "tabsAriaLabel": "Risk Lab sections",
+    "tabs": {
+      "overview": "Overview & Correlation",
+      "stress": "Stress-Testing Lab",
+      "rebalance": "Tax-Aware Rebalancing"
+    },
+    "selector": {
+      "label": "Portfolio",
+      "selectAria": "Select active portfolio",
+      "loading": "Loading portfolios…",
+      "empty": "No portfolios available",
+      "txCount": "{{value}} tx",
+      "importCsvBtn": "Import CSV",
+      "refreshBtn": "Refresh",
+      "brokers": {
+        "demo": "DEMO",
+        "xtb": "XTB",
+        "ibkr": "IBKR"
+      }
+    },
+    "metrics": {
+      "sectionTitle": "Risk & Tail Analytics",
+      "loading": "Computing risk analytics…",
+      "retry": "Retry",
+      "refresh": "Recalculate",
+      "seedLabel": "MC Seed",
+      "seedPlaceholder": "Auto",
+      "applySeed": "Apply",
+      "invalidSeed": "Enter an integer seed between 0 and 2147483647.",
+      "cacheHit": "REDIS CACHE HIT",
+      "cacheMiss": "LIVE COMPUTE",
+      "observationDays": "{{value}} obs. days",
+      "rfRate": "Rf {{rate}}%",
+      "simulations": "{{value}} MC paths",
+      "benchmark": "Benchmark {{symbol}}",
+      "sharpe": "Sharpe Ratio",
+      "sortino": "Sortino Ratio",
+      "beta": "Beta vs {{symbol}}",
+      "maxDrawdown": "Max Drawdown",
+      "volatility": "Ann. Volatility",
+      "histVar95": "Hist VaR (95%, 1D)",
+      "histVar99": "Hist VaR (99%, 1D)",
+      "mcVar95": "MC VaR (95%, 1D)",
+      "mcVar99": "MC VaR (99%, 1D)",
+      "emptyTitle": "Select a portfolio to inspect risk analytics.",
+      "insufficientData": "Insufficient history"
+    },
+    "correlation": {
+      "title": "Return Correlation Matrix",
+      "subtitle": "Daily {{currency}} simple returns (pairwise aligned)",
+      "emptyTitle": "Correlation matrix unavailable",
+      "emptySubtitle": "At least two open positions with overlapping return history are required.",
+      "pairDetail": "{{a}} × {{b}}: {{value}}",
+      "hoverHint": "Hover or focus a cell to inspect exact correlation",
+      "legendNegative": "-1.00 Inverse",
+      "legendNeutral": "0.00 Uncorrelated",
+      "legendPositive": "+1.00 Correlated"
+    },
+    "stress": {
+      "title": "Multi-Currency Stress-Testing Lab",
+      "subtitle": "Zero-remainder Decimal attribution into Asset Shock vs. FX Shock",
+      "presetsLabel": "Crisis Scenarios",
+      "presets": {
+        "gfc_2008": "2008 GFC",
+        "covid_2020": "COVID-19 2020",
+        "rate_shock_2022": "2022 Rate Shock",
+        "fx_shock_usd_pln": "USD/PLN -15%",
+        "custom": "Custom Shock"
+      },
+      "presetDescriptions": {
+        "gfc_2008": "Equities -50%, Crypto -70%, USD/PLN +25%",
+        "covid_2020": "Equities -34%, Crypto -50%, USD/PLN +10%",
+        "rate_shock_2022": "Equities -25%, Crypto -65%, USD/PLN +18%",
+        "fx_shock_usd_pln": "Equities 0%, Crypto 0%, USD/PLN -15%",
+        "custom": "Define independent asset class and USD/PLN shocks"
+      },
+      "customInputs": {
+        "equityLabel": "Equity Shock (%)",
+        "cryptoLabel": "Crypto Shock (%)",
+        "fxLabel": "USD/PLN Shock (%)",
+        "runCustom": "Run Custom Stress Test",
+        "boundsError": "Equity/Crypto shocks must stay in [-100, 500]% and USD/PLN in [-99.99, 500]%."
+      },
+      "kpi": {
+        "currentValue": "Current Value",
+        "stressedValue": "Stressed Value",
+        "assetImpact": "Asset Shock Impact",
+        "fxImpact": "FX Shock Impact",
+        "totalImpact": "Total Net Impact"
+      },
+      "columns": {
+        "symbol": "Symbol",
+        "assetShock": "Asset %",
+        "fxShock": "FX %",
+        "currentValue": "Current ({{currency}})",
+        "stressedValue": "Stressed ({{currency}})",
+        "assetImpact": "Asset Impact",
+        "fxImpact": "FX Impact",
+        "totalImpact": "Total Impact"
+      },
+      "loading": "Running stress-test simulation…",
+      "retry": "Retry",
+      "emptyPositions": "No open positions to stress-test in this portfolio."
+    },
+    "rebalance": {
+      "title": "Tax-Aware Rebalancing",
+      "subtitle": "Buy-only cashflow allocation designed to avoid Polish 19% Belka CGT events",
+      "zeroTaxBadge": "0% Belka Tax · Zero Sales",
+      "depositLabel": "New Cash Deposit ({{currency}})",
+      "equalWeightsBtn": "Equal Weights",
+      "currentWeightsBtn": "Current Weights",
+      "addSymbolPlaceholder": "Add ticker (e.g. QQQ)",
+      "addSymbolBtn": "Add",
+      "removeSymbolAria": "Remove {{symbol}} from targets",
+      "targetSumLabel": "Target Sum",
+      "targetSumValid": "100.00% valid",
+      "targetSumInvalid": "Must equal 100.00% (diff {{diff}}%)",
+      "invalidDepositHint": "Deposit must be at least 0.01 {{currency}}.",
+      "submitBtn": "Calculate Buy Orders",
+      "calculating": "Calculating…",
+      "kpi": {
+        "currentTotal": "Current Portfolio",
+        "newDeposit": "New Deposit",
+        "postTotal": "Post-Rebalance Total",
+        "allocatedTotal": "Allocated Buy Total",
+        "taxEvents": "Taxable Sales"
+      },
+      "columns": {
+        "symbol": "Symbol",
+        "currentValue": "Current ({{currency}})",
+        "currentWeight": "Current %",
+        "targetWeight": "Target %",
+        "buyAmount": "Buy ({{currency}})",
+        "postValue": "Post ({{currency}})",
+        "postWeight": "Post %",
+        "drift": "Drift (Before → After)"
+      },
+      "emptyHint": "Set target weights summing to 100.00% and a deposit amount to compute zero-sale buy orders.",
+      "noHoldingsTitle": "No holdings yet",
+      "noHoldingsHint": "Add at least one ticker above to allocate your new deposit."
+    },
+    "csv": {
+      "modalTitle": "Import Broker CSV",
+      "closeAria": "Close CSV import modal",
+      "brokerLabel": "Broker Format",
+      "brokerXtb": "XTB (CSV Export)",
+      "brokerIbkr": "Interactive Brokers (Trades / Activity CSV)",
+      "portfolioNameLabel": "Portfolio Name",
+      "portfolioNamePlaceholder": "e.g. XTB IKE 2026",
+      "fileLabel": "CSV File (max 2 MB, UTF-8)",
+      "fileDropHint": "Choose a .csv file exported from XTB or IBKR",
+      "fileSelected": "Selected: {{name}} ({{size}})",
+      "validateBtn": "Validate & Preview (Dry Run)",
+      "validating": "Validating CSV…",
+      "saveBtn": "Import Portfolio",
+      "saving": "Importing…",
+      "cancelBtn": "Cancel",
+      "summary": {
+        "totalRows": "Total Rows",
+        "validRows": "Valid Rows",
+        "errorRows": "Errors",
+        "detectedSymbols": "Detected Symbols",
+        "newInstruments": "New Instruments (Auto-Backfill)"
+      },
+      "warningsTitle": "Import Warnings",
+      "errorsTitle": "Row Validation Errors",
+      "previewTitle": "Transaction Preview (first {{value}} valid rows)",
+      "errColumns": {
+        "line": "Line",
+        "field": "Field",
+        "reason": "Reason"
+      },
+      "previewColumns": {
+        "line": "Line",
+        "symbol": "Symbol",
+        "side": "Side",
+        "quantity": "Qty",
+        "price": "Price",
+        "fxRate": "FX Rate",
+        "fee": "Fee",
+        "executedAt": "Executed (UTC)"
+      },
+      "missingFieldsError": "Please enter a portfolio name and select a CSV file.",
+      "fixErrorsHint": "Fix row errors in your CSV and re-run validation before saving."
+    }
+  },
+  "warnings": {
+    "WARN_FX_FALLBACK_LATEST": "Historical NBP FX rate unavailable for one or more dates; used latest available NBP rate."
+  },
   "errors": {
     "ERR_INSTRUMENT_NOT_FOUND": "Instrument {{symbol}} was not found or is inactive.",
     "ERR_INVALID_INTERVAL": "Unsupported candle interval selected.",
     "ERR_VALIDATION_FAILED": "Request validation failed.",
-    "ERR_PORTFOLIO_NOT_FOUND": "Demo portfolio was not found.",
+    "ERR_PORTFOLIO_NOT_FOUND": "Portfolio was not found.",
     "ERR_FX_RATE_UNAVAILABLE": "Required FX rate ({{pair}}) is not available yet.",
     "ERR_MARKET_DATA_UNAVAILABLE": "Market price data is not available yet for {{symbols}}.",
+    "ERR_STRESS_INVALID_CUSTOM_SHOCKS": "Invalid stress-test shock parameters or out-of-bounds percentage.",
+    "ERR_REBALANCE_INVALID_DEPOSIT": "Deposit amount must be at least 0.01 in base currency.",
+    "ERR_REBALANCE_INVALID_WEIGHTS": "Target weights must be valid non-negative percentages summing to exactly 100.00%.",
+    "ERR_CSV_FILE_TOO_LARGE": "CSV file exceeds the 2 MB upload limit.",
+    "ERR_CSV_INVALID_ENCODING": "File must be UTF-8 encoded CSV.",
+    "ERR_CSV_EMPTY_FILE": "CSV file contains no transaction rows.",
+    "ERR_CSV_MISSING_COLUMNS": "Required broker CSV columns are missing.",
+    "ERR_CSV_FORMULA_INJECTION": "Potential CSV formula injection detected (=, +, -, @, tab, or CR prefix).",
+    "ERR_CSV_VALIDATION_FAILED": "CSV validation failed. Check portfolio name and row errors.",
+    "ERR_CSV_INVALID_SYMBOL": "Invalid or unsupported instrument symbol.",
+    "ERR_CSV_INVALID_SIDE": "Unsupported trade side (expected BUY or SELL).",
+    "ERR_CSV_INVALID_QUANTITY": "Invalid quantity or chronological oversell detected.",
+    "ERR_CSV_INVALID_PRICE": "Price must be a valid positive number.",
+    "ERR_CSV_INVALID_FEE": "Commission/fee value is invalid.",
+    "ERR_CSV_INVALID_DATE": "Unrecognized execution timestamp format.",
+    "ERR_CSV_INVALID_CURRENCY": "Unsupported or invalid currency code.",
+    "ERR_CSV_INVALID_FX_RATE": "Invalid or unavailable FX rate to base currency.",
     "ERR_HTTP_ERROR": "Server returned HTTP status {{status}}.",
     "ERR_INTERNAL_SERVER_ERROR": "Internal server error while loading market data.",
     "ERR_NETWORK": "Network connection failed. Check backend availability.",

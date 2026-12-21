@@ -1,5 +1,5 @@
 import asyncio
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager, suppress
 from datetime import UTC, datetime
 
@@ -15,19 +15,22 @@ from scryer.api.health import router as health_router
 from scryer.api.market import ScryerApiError
 from scryer.api.market import router as market_router
 from scryer.api.portfolio import router as portfolio_router
+from scryer.api.risk import router as risk_router
 from scryer.api.system import router as system_router
 from scryer.cache import create_redis_client
 from scryer.config import Settings
 from scryer.db import create_db_engine
 from scryer.schemas.market import ErrorResponse
+from scryer.services.csv_importer import CsvImporter
 from scryer.services.fx_repo import FxRepo
 from scryer.services.market_repo import MarketRepo
 from scryer.services.portfolio_engine import PortfolioEngine
 from scryer.services.portfolio_repo import PortfolioRepo
+from scryer.services.risk_engine import RiskEngine
 from scryer.services.worker_health import WorkerHealthRegistry
 from scryer.services.ws_hub import MarketWsHub
 from scryer.workers.binance_kline import supervise_binance_worker
-from scryer.workers.equity_feed import supervise_equity_worker
+from scryer.workers.equity_feed import EquityFeedWorker, supervise_equity_worker
 from scryer.workers.nbp_fx import supervise_nbp_fx_worker
 
 logger = structlog.get_logger(__name__)
@@ -54,9 +57,41 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             fx_repo=fx_repo,
             settings=app_settings,
         )
+        risk_engine = RiskEngine(
+            portfolio_repo=portfolio_repo,
+            fx_repo=fx_repo,
+            portfolio_engine=portfolio_engine,
+            redis_client=redis_client,
+            settings=app_settings,
+        )
+        csv_importer = CsvImporter(
+            portfolio_repo=portfolio_repo,
+            settings=app_settings,
+        )
         ws_hub = MarketWsHub(redis_client=redis_client, settings=app_settings)
         worker_health = WorkerHealthRegistry(app_settings)
         started_at = datetime.now(UTC)
+        equity_in_flight_backfills: set[str] = set()
+        backfill_tasks: set[asyncio.Task[None]] = set()
+
+        def schedule_equity_backfill(symbols: Sequence[str]) -> None:
+            cleaned = list(dict.fromkeys(s.strip().upper() for s in symbols if s.strip()))
+            if not cleaned or not app_settings.enable_market_workers or stop_event.is_set():
+                return
+
+            worker = EquityFeedWorker(
+                settings=app_settings,
+                repo=market_repo,
+                redis_client=redis_client,
+                worker_health=worker_health,
+                in_flight_backfills=equity_in_flight_backfills,
+            )
+            task = asyncio.create_task(
+                worker.backfill_symbols(cleaned, stop_event),
+                name=f"equity-backfill-{','.join(cleaned[:3])}",
+            )
+            backfill_tasks.add(task)
+            task.add_done_callback(backfill_tasks.discard)
 
         app.state.settings = app_settings
         app.state.stop_event = stop_event
@@ -66,9 +101,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.fx_repo = fx_repo
         app.state.portfolio_repo = portfolio_repo
         app.state.portfolio_engine = portfolio_engine
+        app.state.risk_engine = risk_engine
+        app.state.csv_importer = csv_importer
         app.state.ws_hub = ws_hub
         app.state.worker_health = worker_health
         app.state.started_at = started_at
+        app.state.equity_in_flight_backfills = equity_in_flight_backfills
+        app.state.backfill_tasks = backfill_tasks
+        app.state.schedule_equity_backfill = schedule_equity_backfill
 
         await ws_hub.start(stop_event)
 
@@ -102,6 +142,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                             redis_client=redis_client,
                             stop_event=stop_event,
                             worker_health=worker_health,
+                            in_flight_backfills=equity_in_flight_backfills,
                         ),
                         name="equity-feed-worker",
                     ),
@@ -113,11 +154,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             yield
         finally:
             stop_event.set()
-            for task in worker_tasks:
+            all_tasks = [*worker_tasks, *list(backfill_tasks)]
+            for task in all_tasks:
                 task.cancel()
-            if worker_tasks:
+            if all_tasks:
                 with suppress(asyncio.CancelledError, Exception):
-                    await asyncio.gather(*worker_tasks, return_exceptions=True)
+                    await asyncio.gather(*all_tasks, return_exceptions=True)
             await ws_hub.stop()
             await redis_client.aclose()
             await db_engine.dispose()
@@ -187,6 +229,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(market_router)
     app.include_router(fx_router)
     app.include_router(portfolio_router)
+    app.include_router(risk_router)
     return app
 
 

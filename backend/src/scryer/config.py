@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -39,6 +41,12 @@ class Settings(BaseSettings):
     equity_poll_interval_seconds: float = Field(default=60.0, gt=0.0, le=3600.0)
     fx_poll_interval_seconds: float = Field(default=900.0, gt=0.0, le=86400.0)
     enable_market_workers: bool = True
+    risk_free_rate_annual: Decimal = Field(
+        default=Decimal("0.05"), ge=Decimal("0"), le=Decimal("1")
+    )
+    risk_cache_ttl_seconds: int = Field(default=60, ge=1, le=3600)
+    csv_max_upload_bytes: int = Field(default=2_097_152, ge=1024, le=10_485_760)
+    monte_carlo_simulations: int = Field(default=10_000, ge=100, le=100_000)
 
     def cors_origin_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]

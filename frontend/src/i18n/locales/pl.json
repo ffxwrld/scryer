@@ -186,13 +186,221 @@
       "nbp_fx": "Kursy FX NBP"
     }
   },
+  "risk": {
+    "title": "Laboratorium Ryzyka i Stresu",
+    "tabsAriaLabel": "Sekcje Laboratorium Ryzyka",
+    "tabs": {
+      "overview": "Ryzyko i Korelacje",
+      "stress": "Stress-Testy",
+      "rebalance": "Rebalancing Podatkowy"
+    },
+    "selector": {
+      "label": "Portfel",
+      "selectAria": "Wybierz aktywny portfel",
+      "loading": "Ładowanie portfeli…",
+      "empty": "Brak dostępnych portfeli",
+      "txCount": "{{value}} transakcji",
+      "importCsvBtn": "Importuj CSV",
+      "refreshBtn": "Odśwież",
+      "brokers": {
+        "demo": "DEMO",
+        "xtb": "XTB",
+        "ibkr": "IBKR"
+      }
+    },
+    "metrics": {
+      "sectionTitle": "Analityka Ryzyka i Ogonów",
+      "loading": "Obliczanie metryk ryzyka…",
+      "retry": "Ponów",
+      "refresh": "Przelicz",
+      "seedLabel": "Seed MC",
+      "seedPlaceholder": "Auto",
+      "applySeed": "Zastosuj",
+      "invalidSeed": "Podaj liczbę całkowitą z zakresu od 0 do 2147483647.",
+      "cacheHit": "CACHE REDIS HIT",
+      "cacheMiss": "ŚWIEŻE OBLICZENIA",
+      "observationDays": "{{value}} dni obs.",
+      "rfRate": "Rf {{rate}}%",
+      "simulations": "{{value}} ścieżek MC",
+      "benchmark": "Benchmark {{symbol}}",
+      "sharpe": "Wskaźnik Sharpe'a",
+      "sortino": "Wskaźnik Sortino",
+      "beta": "Beta vs {{symbol}}",
+      "maxDrawdown": "Maks. obsunięcie",
+      "volatility": "Zmienność roczna",
+      "histVar95": "VaR Hist. (95%, 1D)",
+      "histVar99": "VaR Hist. (99%, 1D)",
+      "mcVar95": "VaR MC (95%, 1D)",
+      "mcVar99": "VaR MC (99%, 1D)",
+      "emptyTitle": "Wybierz portfel, aby obliczyć metryki ryzyka.",
+      "insufficientData": "Brak historii"
+    },
+    "correlation": {
+      "title": "Macierz Korelacji Zwrotów",
+      "subtitle": "Dzienne proste stopy zwrotu w {{currency}} (wyrównanie parami)",
+      "emptyTitle": "Macierz korelacji niedostępna",
+      "emptySubtitle": "Wymagane są co najmniej dwie otwarte pozycje ze wspólną historią zwrotów.",
+      "pairDetail": "{{a}} × {{b}}: {{value}}",
+      "hoverHint": "Najedź lub zaznacz komórkę, aby sprawdzić dokładną korelację",
+      "legendNegative": "-1,00 Odwrotna",
+      "legendNeutral": "0,00 Brak korelacji",
+      "legendPositive": "+1,00 Skorelowana"
+    },
+    "stress": {
+      "title": "Laboratorium Stress-Testów Walutowych",
+      "subtitle": "Bezresztowa dekompozycja Decimal na szok aktywa oraz szok FX",
+      "presetsLabel": "Scenariusze Kryzysowe",
+      "presets": {
+        "gfc_2008": "Kryzys GFC 2008",
+        "covid_2020": "Krach COVID 2020",
+        "rate_shock_2022": "Szok Stóp 2022",
+        "fx_shock_usd_pln": "Szok USD/PLN -15%",
+        "custom": "Własny Szok"
+      },
+      "presetDescriptions": {
+        "gfc_2008": "Akcje -50%, Krypto -70%, USD/PLN +25%",
+        "covid_2020": "Akcje -34%, Krypto -50%, USD/PLN +10%",
+        "rate_shock_2022": "Akcje -25%, Krypto -65%, USD/PLN +18%",
+        "fx_shock_usd_pln": "Akcje 0%, Krypto 0%, USD/PLN -15%",
+        "custom": "Zdefiniuj niezależne szoki klas aktywów oraz USD/PLN"
+      },
+      "customInputs": {
+        "equityLabel": "Szok Akcji (%)",
+        "cryptoLabel": "Szok Krypto (%)",
+        "fxLabel": "Szok USD/PLN (%)",
+        "runCustom": "Uruchom Stress-Test",
+        "boundsError": "Szok akcji/krypto musi mieścić się w [-100, 500]%, a USD/PLN w [-99,99, 500]%."
+      },
+      "kpi": {
+        "currentValue": "Wartość obecna",
+        "stressedValue": "Wartość po szoku",
+        "assetImpact": "Wpływ szoku aktywów",
+        "fxImpact": "Wpływ szoku FX",
+        "totalImpact": "Łączny wpływ netto"
+      },
+      "columns": {
+        "symbol": "Symbol",
+        "assetShock": "Szok akt. %",
+        "fxShock": "Szok FX %",
+        "currentValue": "Obecna ({{currency}})",
+        "stressedValue": "Po szoku ({{currency}})",
+        "assetImpact": "Wpływ aktywa",
+        "fxImpact": "Wpływ FX",
+        "totalImpact": "Wpływ łącznie"
+      },
+      "loading": "Wykonywanie symulacji stress-testu…",
+      "retry": "Ponów",
+      "emptyPositions": "Brak otwartych pozycji do symulacji w tym portfelu."
+    },
+    "rebalance": {
+      "title": "Rebalancing Podatkowy (Bez Sprzedaży)",
+      "subtitle": "Alokacja nowej wpłaty wyłącznie przez dokupienia — zero realizacji podatku Belki 19%",
+      "zeroTaxBadge": "0% Podatku Belki · Zero Sprzedaży",
+      "depositLabel": "Nowa wpłata ({{currency}})",
+      "equalWeightsBtn": "Równe wagi",
+      "currentWeightsBtn": "Aktualne wagi",
+      "addSymbolPlaceholder": "Dodaj ticker (np. QQQ)",
+      "addSymbolBtn": "Dodaj",
+      "removeSymbolAria": "Usuń {{symbol}} z wag docelowych",
+      "targetSumLabel": "Suma wag",
+      "targetSumValid": "100,00% poprawne",
+      "targetSumInvalid": "Musi równać się 100,00% (różnica {{diff}}%)",
+      "invalidDepositHint": "Wpłata musi wynosić co najmniej 0,01 {{currency}}.",
+      "submitBtn": "Oblicz Zlecenia Kupna",
+      "calculating": "Obliczanie…",
+      "kpi": {
+        "currentTotal": "Obecna wartość",
+        "newDeposit": "Nowa wpłata",
+        "postTotal": "Wartość po wpłacie",
+        "allocatedTotal": "Łącznie do kupienia",
+        "taxEvents": "Zdarzenia podatkowe"
+      },
+      "columns": {
+        "symbol": "Symbol",
+        "currentValue": "Obecna ({{currency}})",
+        "currentWeight": "Obecny %",
+        "targetWeight": "Cel %",
+        "buyAmount": "Kup ({{currency}})",
+        "postValue": "Po wpł. ({{currency}})",
+        "postWeight": "Po wpł. %",
+        "drift": "Odchylenie (Przed → Po)"
+      },
+      "emptyHint": "Ustaw wagi docelowe sumujące się do 100,00% oraz kwotę wpłaty, aby wyliczyć zlecenia kupna bez sprzedaży.",
+      "noHoldingsTitle": "Brak pozycji bazowych",
+      "noHoldingsHint": "Dodaj co najmniej jeden ticker powyżej, aby rozdysponować nową wpłatę."
+    },
+    "csv": {
+      "modalTitle": "Importuj CSV Brokera",
+      "closeAria": "Zamknij okno importu CSV",
+      "brokerLabel": "Format Brokera",
+      "brokerXtb": "XTB (Eksport CSV)",
+      "brokerIbkr": "Interactive Brokers (Trades / Activity CSV)",
+      "portfolioNameLabel": "Nazwa Portfela",
+      "portfolioNamePlaceholder": "np. XTB IKE 2026",
+      "fileLabel": "Plik CSV (maks. 2 MB, UTF-8)",
+      "fileDropHint": "Wybierz plik .csv wyeksportowany z XTB lub IBKR",
+      "fileSelected": "Wybrano: {{name}} ({{size}})",
+      "validateBtn": "Waliduj i Podgląd (Dry Run)",
+      "validating": "Walidacja CSV…",
+      "saveBtn": "Zapisz Portfel",
+      "saving": "Zapisywanie…",
+      "cancelBtn": "Anuluj",
+      "summary": {
+        "totalRows": "Wszystkie wiersze",
+        "validRows": "Poprawne",
+        "errorRows": "Błędy",
+        "detectedSymbols": "Wykryte symbole",
+        "newInstruments": "Nowe instrumenty (Auto-Backfill)"
+      },
+      "warningsTitle": "Ostrzeżenia importu",
+      "errorsTitle": "Błędy walidacji wierszy",
+      "previewTitle": "Podgląd transakcji (pierwsze {{value}} poprawnych)",
+      "errColumns": {
+        "line": "Linia",
+        "field": "Pole",
+        "reason": "Powód"
+      },
+      "previewColumns": {
+        "line": "Linia",
+        "symbol": "Symbol",
+        "side": "Strona",
+        "quantity": "Ilość",
+        "price": "Cena",
+        "fxRate": "Kurs FX",
+        "fee": "Prowizja",
+        "executedAt": "Data (UTC)"
+      },
+      "missingFieldsError": "Podaj nazwę portfela i wybierz plik CSV.",
+      "fixErrorsHint": "Popraw błędne wiersze w pliku CSV i ponów walidację przed zapisem."
+    }
+  },
+  "warnings": {
+    "WARN_FX_FALLBACK_LATEST": "Brak historycznego kursu NBP dla jednej lub więcej dat; użyto najnowszego dostępnego kursu NBP."
+  },
   "errors": {
     "ERR_INSTRUMENT_NOT_FOUND": "Instrument {{symbol}} nie istnieje lub jest nieaktywny.",
     "ERR_INVALID_INTERVAL": "Wybrano nieobsługiwany interwał świec.",
     "ERR_VALIDATION_FAILED": "Nieprawidłowe parametry żądania.",
-    "ERR_PORTFOLIO_NOT_FOUND": "Portfel demo nie został znaleziony.",
+    "ERR_PORTFOLIO_NOT_FOUND": "Nie znaleziono portfela.",
     "ERR_FX_RATE_UNAVAILABLE": "Wymagany kurs FX ({{pair}}) nie jest jeszcze dostępny.",
     "ERR_MARKET_DATA_UNAVAILABLE": "Dane cenowe dla {{symbols}} nie są jeszcze dostępne.",
+    "ERR_STRESS_INVALID_CUSTOM_SHOCKS": "Nieprawidłowe parametry szoków stress-testu lub wartość spoza zakresu.",
+    "ERR_REBALANCE_INVALID_DEPOSIT": "Kwota wpłaty musi wynosić co najmniej 0,01 w walucie bazowej.",
+    "ERR_REBALANCE_INVALID_WEIGHTS": "Wagi docelowe muszą być nieujemne i sumować się dokładnie do 100,00%.",
+    "ERR_CSV_FILE_TOO_LARGE": "Plik CSV przekracza limit rozmiaru 2 MB.",
+    "ERR_CSV_INVALID_ENCODING": "Plik musi być zakodowany w UTF-8 CSV.",
+    "ERR_CSV_EMPTY_FILE": "Plik CSV nie zawiera żadnych wierszy transakcji.",
+    "ERR_CSV_MISSING_COLUMNS": "Brakuje wymaganych kolumn CSV dla wybranego brokera.",
+    "ERR_CSV_FORMULA_INJECTION": "Wykryto potencjalną próbę CSV formula injection (=, +, -, @, tab lub CR).",
+    "ERR_CSV_VALIDATION_FAILED": "Walidacja CSV nie powiodła się. Sprawdź nazwę portfela i błędy wierszy.",
+    "ERR_CSV_INVALID_SYMBOL": "Nieprawidłowy lub nieobsługiwany symbol instrumentu.",
+    "ERR_CSV_INVALID_SIDE": "Nieobsługiwany kierunek transakcji (oczekiwano BUY lub SELL).",
+    "ERR_CSV_INVALID_QUANTITY": "Nieprawidłowa ilość lub wykryto przekroczenie pozycji (oversell).",
+    "ERR_CSV_INVALID_PRICE": "Cena musi być poprawną liczbą dodatnią.",
+    "ERR_CSV_INVALID_FEE": "Nieprawidłowa wartość prowizji.",
+    "ERR_CSV_INVALID_DATE": "Nierozpoznany format daty wykonania transakcji.",
+    "ERR_CSV_INVALID_CURRENCY": "Nieprawidłowy lub nieobsługiwany kod waluty.",
+    "ERR_CSV_INVALID_FX_RATE": "Nieprawidłowy lub niedostępny kurs FX do waluty bazowej.",
     "ERR_HTTP_ERROR": "Serwer zwrócił kod HTTP {{status}}.",
     "ERR_INTERNAL_SERVER_ERROR": "Wewnętrzny błąd serwera podczas ładowania danych rynku.",
     "ERR_NETWORK": "Błąd połączenia sieciowego. Sprawdź dostępność backendu.",

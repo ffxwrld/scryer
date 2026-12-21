@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { MarketApiError } from '../lib/marketApi';
 import { fetchDemoPortfolioSummary } from '../lib/portfolioApi';
+import { fetchPortfolioSummary } from '../lib/riskApi';
 import type { PortfolioSummaryResponse } from '../types/portfolio';
 
 export interface ApiErrorState {
@@ -18,6 +19,7 @@ export interface UsePortfolioSummaryResult {
 const DEFAULT_POLL_INTERVAL_MS = 15_000;
 
 export function usePortfolioSummary(
+  portfolioId: string | null = null,
   pollIntervalMs = DEFAULT_POLL_INTERVAL_MS,
 ): UsePortfolioSummaryResult {
   const [data, setData] = useState<PortfolioSummaryResponse | null>(null);
@@ -26,7 +28,14 @@ export function usePortfolioSummary(
   const [reloadToken, setReloadToken] = useState<number>(0);
 
   const hasDataRef = useRef<boolean>(false);
-  hasDataRef.current = data !== null;
+  const prevPortfolioIdRef = useRef<string | null>(portfolioId);
+
+  if (prevPortfolioIdRef.current !== portfolioId) {
+    prevPortfolioIdRef.current = portfolioId;
+    hasDataRef.current = false;
+  } else {
+    hasDataRef.current = data !== null;
+  }
 
   const refresh = useCallback(() => {
     setError(null);
@@ -40,6 +49,10 @@ export function usePortfolioSummary(
     let isDisposed = false;
     let activeController: AbortController | null = null;
 
+    setData((prev) => (prev && prev.portfolio_id === portfolioId ? prev : null));
+    setError(null);
+    setLoading(true);
+
     const load = async (isInitialOrRetry: boolean) => {
       activeController?.abort();
       const controller = new AbortController();
@@ -50,10 +63,13 @@ export function usePortfolioSummary(
       }
 
       try {
-        const summary = await fetchDemoPortfolioSummary(controller.signal);
+        const summary = portfolioId
+          ? await fetchPortfolioSummary(portfolioId, controller.signal)
+          : await fetchDemoPortfolioSummary(controller.signal);
         if (isDisposed || controller.signal.aborted) {
           return;
         }
+        hasDataRef.current = true;
         setData(summary);
         setError(null);
         setLoading(false);
@@ -84,7 +100,7 @@ export function usePortfolioSummary(
       window.clearInterval(timer);
       activeController?.abort();
     };
-  }, [pollIntervalMs, reloadToken]);
+  }, [portfolioId, pollIntervalMs, reloadToken]);
 
   return { data, loading, error, refresh };
 }
