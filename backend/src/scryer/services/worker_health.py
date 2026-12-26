@@ -4,7 +4,14 @@ from datetime import UTC, datetime
 from scryer.config import Settings
 from scryer.schemas.system_health import SystemStatus, WorkerHealthDTO
 
-WORKER_NAMES: tuple[str, ...] = ("binance_ws", "equity_feed", "nbp_fx")
+WORKER_NAMES: tuple[str, ...] = (
+    "binance_ws",
+    "equity_feed",
+    "nbp_fx",
+    "anomaly_engine",
+    "alert_dispatcher",
+    "sec_edgar",
+)
 
 
 def _normalize_utc(dt: datetime | None) -> datetime:
@@ -33,6 +40,15 @@ class WorkerHealthRegistry:
             ),
             "nbp_fx": _WorkerHealthState(
                 threshold_seconds=float(settings.fx_stale_threshold_hours) * 3600.0,
+            ),
+            "anomaly_engine": _WorkerHealthState(
+                threshold_seconds=max(60.0, float(settings.anomaly_poll_interval_seconds) * 3.0),
+            ),
+            "alert_dispatcher": _WorkerHealthState(
+                threshold_seconds=60.0,
+            ),
+            "sec_edgar": _WorkerHealthState(
+                threshold_seconds=max(7200.0, float(settings.sec_poll_interval_seconds) * 2.0),
             ),
         }
 

@@ -37,6 +37,11 @@ class Portfolio(Base):
         nullable=False,
         server_default=text("false"),
     )
+    owner_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid,
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=True,
+    )
     source_broker: Mapped[str] = mapped_column(
         String,
         nullable=False,

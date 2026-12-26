@@ -1,7 +1,15 @@
 import type { components } from './api.generated';
 
-export type PortfolioListItemDTO = components['schemas']['PortfolioListItemDTO'];
+type GeneratedPortfolioListItemDTO = components['schemas']['PortfolioListItemDTO'];
+
+export type PortfolioListItemDTO = Omit<
+  GeneratedPortfolioListItemDTO,
+  'is_owned_by_current_user'
+> & {
+  is_owned_by_current_user?: boolean;
+};
 export type PortfolioListResponse = components['schemas']['PortfolioListResponse'];
+export type PortfolioDeleteResponse = components['schemas']['PortfolioDeleteResponse'];
 export type BrokerSource = PortfolioListItemDTO['source_broker'];
 
 export type CorrelationMatrixDTO = components['schemas']['CorrelationMatrixDTO'];

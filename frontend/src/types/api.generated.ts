@@ -55,6 +55,108 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Register */
+        post: operations["register_api_v1_auth_register_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Login */
+        post: operations["login_api_v1_auth_login_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Refresh */
+        post: operations["refresh_api_v1_auth_refresh_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Logout */
+        post: operations["logout_api_v1_auth_logout_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Me */
+        get: operations["get_me_api_v1_auth_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Admin Overview */
+        get: operations["get_admin_overview_api_v1_admin_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/market/instruments": {
         parameters: {
             query?: never;
@@ -157,6 +259,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/portfolio/{portfolio_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Portfolio */
+        delete: operations["delete_portfolio_api_v1_portfolio__portfolio_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/portfolio/{portfolio_id}/summary": {
         parameters: {
             query?: never;
@@ -225,10 +344,173 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/anomalies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Anomalies */
+        get: operations["list_anomalies_api_v1_anomalies_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sec/form4": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Sec Form4 Transactions */
+        get: operations["list_sec_form4_transactions_api_v1_sec_form4_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sec/clusters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Sec Insider Clusters */
+        get: operations["list_sec_insider_clusters_api_v1_sec_clusters_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/research/{symbol}/brief": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Research Brief */
+        get: operations["get_research_brief_api_v1_research__symbol__brief_get"];
+        put?: never;
+        /** Generate Research Brief */
+        post: operations["generate_research_brief_api_v1_research__symbol__brief_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AdminOverviewResponse */
+        AdminOverviewResponse: {
+            /** Users Count */
+            users_count: number;
+            /** Active Users Count */
+            active_users_count: number;
+            /** Portfolios Count */
+            portfolios_count: number;
+            /** Demo Portfolios Count */
+            demo_portfolios_count: number;
+            /** Private Portfolios Count */
+            private_portfolios_count: number;
+            /** Llm Daily Date */
+            llm_daily_date: string;
+            /** Llm Daily Requests */
+            llm_daily_requests: number;
+            /** Llm Daily Max Requests */
+            llm_daily_max_requests: number;
+            /** Llm Daily Spend Usd */
+            llm_daily_spend_usd: string;
+            /** Llm Daily Budget Usd */
+            llm_daily_budget_usd: string;
+            /** Generated At */
+            generated_at: number;
+        };
+        /** AnomalyEventDTO */
+        AnomalyEventDTO: {
+            /** Id */
+            id: string;
+            /** Detected At */
+            detected_at: number;
+            /** Symbol */
+            symbol: string;
+            /**
+             * Anomaly Type
+             * @enum {string}
+             */
+            anomaly_type: "VOLUME_SPIKE" | "PRICE_MOVE" | "PORTFOLIO_DRAWDOWN" | "WEIGHT_DRIFT";
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "MEDIUM" | "HIGH" | "CRITICAL";
+            /** Z Score */
+            z_score?: string | null;
+            /** Metric Value */
+            metric_value: string;
+            /** Baseline Mean */
+            baseline_mean?: string | null;
+            /** Baseline Std */
+            baseline_std?: string | null;
+            /** Metadata */
+            metadata?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Delivery Status
+             * @enum {string}
+             */
+            delivery_status: "PENDING" | "SENT" | "SKIPPED" | "FAILED";
+        };
+        /** AnomalyListResponse */
+        AnomalyListResponse: {
+            /** Anomalies */
+            anomalies: components["schemas"]["AnomalyEventDTO"][];
+        };
+        /** AuthTokenResponse */
+        AuthTokenResponse: {
+            /** Access Token */
+            access_token: string;
+            /**
+             * Token Type
+             * @default bearer
+             * @constant
+             */
+            token_type: "bearer";
+            /** Expires In */
+            expires_in: number;
+            user: components["schemas"]["AuthUserDTO"];
+        };
+        /** AuthUserDTO */
+        AuthUserDTO: {
+            /** Id */
+            id: string;
+            /** Email */
+            email: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "user" | "admin";
+            /** Created At */
+            created_at: number;
+        };
         /** Body_import_portfolio_csv_api_v1_portfolio_import_csv_post */
         Body_import_portfolio_csv_api_v1_portfolio_import_csv_post: {
             /**
@@ -381,6 +663,26 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /** EvidenceSourceDTO */
+        EvidenceSourceDTO: {
+            /** Source Id */
+            source_id: string;
+            /**
+             * Source Type
+             * @enum {string}
+             */
+            source_type: "market_metrics" | "anomaly_event" | "sec_cluster" | "sec_form4" | "sec_filing";
+            /** Title */
+            title: string;
+            /** Published At */
+            published_at?: number | null;
+            /** Summary */
+            summary: string;
+            /** Accession Number */
+            accession_number?: string | null;
+            /** Source Url */
+            source_url?: string | null;
+        };
         /** FxLatestResponse */
         FxLatestResponse: {
             /**
@@ -451,6 +753,21 @@ export interface components {
              */
             timestamp_utc: string;
         };
+        /** LoginRequest */
+        LoginRequest: {
+            /** Email */
+            email: string;
+            /** Password */
+            password: string;
+        };
+        /** LogoutResponse */
+        LogoutResponse: {
+            /**
+             * Logged Out
+             * @default true
+             */
+            logged_out: boolean;
+        };
         /** MarketCandlesResponse */
         MarketCandlesResponse: {
             /** Symbol */
@@ -463,6 +780,11 @@ export interface components {
             /** Candles */
             candles: components["schemas"]["CandleDTO"][];
         };
+        /** PortfolioDeleteResponse */
+        PortfolioDeleteResponse: {
+            /** Deleted Portfolio Id */
+            deleted_portfolio_id: string;
+        };
         /** PortfolioListItemDTO */
         PortfolioListItemDTO: {
             /** Id */
@@ -473,6 +795,11 @@ export interface components {
             base_currency: string;
             /** Is Demo */
             is_demo: boolean;
+            /**
+             * Is Owned By Current User
+             * @default false
+             */
+            is_owned_by_current_user: boolean;
             /**
              * Source Broker
              * @enum {string}
@@ -684,6 +1011,192 @@ export interface components {
             /** Allocations */
             allocations: components["schemas"]["RebalanceAllocationDTO"][];
         };
+        /** RegisterRequest */
+        RegisterRequest: {
+            /** Email */
+            email: string;
+            /** Password */
+            password: string;
+        };
+        /** ResearchBriefRequest */
+        ResearchBriefRequest: {
+            /**
+             * Lang
+             * @default en
+             * @enum {string}
+             */
+            lang: "en" | "pl";
+            /**
+             * Force Refresh
+             * @default false
+             */
+            force_refresh: boolean;
+        };
+        /** ResearchBriefResponse */
+        ResearchBriefResponse: {
+            /** Symbol */
+            symbol: string;
+            /**
+             * Lang
+             * @enum {string}
+             */
+            lang: "en" | "pl";
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "AI_VERIFIED" | "EVIDENCE_ONLY";
+            /** Reason Code */
+            reason_code?: ("LLM_NOT_CONFIGURED" | "LLM_DAILY_BUDGET_EXCEEDED" | "LLM_CIRCUIT_OPEN" | "LLM_UPSTREAM_UNAVAILABLE" | "LLM_INVALID_OUTPUT") | null;
+            /** Cached */
+            cached: boolean;
+            /** Evidence Hash */
+            evidence_hash: string;
+            /** Generated At */
+            generated_at: number;
+            /** Model */
+            model?: string | null;
+            /**
+             * Disclaimer Code
+             * @default DECISION_SUPPORT_ONLY
+             * @constant
+             */
+            disclaimer_code: "DECISION_SUPPORT_ONLY";
+            /** Bull Insufficient Evidence */
+            bull_insufficient_evidence: boolean;
+            /** Bear Insufficient Evidence */
+            bear_insufficient_evidence: boolean;
+            /**
+             * Rejected Claims Count
+             * @default 0
+             */
+            rejected_claims_count: number;
+            /** Bull Points */
+            bull_points: components["schemas"]["ResearchClaimDTO"][];
+            /** Bear Points */
+            bear_points: components["schemas"]["ResearchClaimDTO"][];
+            /** Sources */
+            sources: components["schemas"]["EvidenceSourceDTO"][];
+        };
+        /** ResearchClaimDTO */
+        ResearchClaimDTO: {
+            /** Claim */
+            claim: string;
+            /** Source Ids */
+            source_ids: string[];
+            /**
+             * Confidence
+             * @enum {string}
+             */
+            confidence: "high" | "medium" | "low";
+        };
+        /** SecClusterListResponse */
+        SecClusterListResponse: {
+            /** Window Days */
+            window_days: number;
+            /** Min Insiders */
+            min_insiders: number;
+            /** Min Total Value Usd */
+            min_total_value_usd: string;
+            /** Clusters */
+            clusters: components["schemas"]["SecInsiderClusterDTO"][];
+        };
+        /** SecClusterParticipantDTO */
+        SecClusterParticipantDTO: {
+            /** Insider Name */
+            insider_name: string;
+            /** Insider Title */
+            insider_title?: string | null;
+            /** Total Shares */
+            total_shares: string;
+            /** Total Value Usd */
+            total_value_usd: string;
+            /**
+             * Transaction Date
+             * Format: date
+             */
+            transaction_date: string;
+            /** Accession Number */
+            accession_number: string;
+            /** Source Url */
+            source_url: string;
+        };
+        /** SecForm4ListResponse */
+        SecForm4ListResponse: {
+            /** Transactions */
+            transactions: components["schemas"]["SecForm4TransactionDTO"][];
+        };
+        /** SecForm4TransactionDTO */
+        SecForm4TransactionDTO: {
+            /** Id */
+            id: string;
+            /** Accession Number */
+            accession_number: string;
+            /** Transaction Index */
+            transaction_index: number;
+            /** Symbol */
+            symbol: string;
+            /** Cik */
+            cik: string;
+            /** Insider Name */
+            insider_name: string;
+            /** Insider Title */
+            insider_title?: string | null;
+            /** Is Director */
+            is_director: boolean;
+            /** Is Officer */
+            is_officer: boolean;
+            /** Is Amendment */
+            is_amendment: boolean;
+            /** Is Derivative */
+            is_derivative: boolean;
+            /** Transaction Code */
+            transaction_code: string;
+            /**
+             * Transaction Date
+             * Format: date
+             */
+            transaction_date: string;
+            /** Filing Accepted At */
+            filing_accepted_at: number;
+            /** Shares */
+            shares: string;
+            /** Price Per Share */
+            price_per_share?: string | null;
+            /** Total Value Usd */
+            total_value_usd?: string | null;
+            /** Footnote Text */
+            footnote_text?: string | null;
+            /** Source Url */
+            source_url: string;
+        };
+        /** SecInsiderClusterDTO */
+        SecInsiderClusterDTO: {
+            /** Symbol */
+            symbol: string;
+            /** Cik */
+            cik: string;
+            /**
+             * Window Start
+             * Format: date
+             */
+            window_start: string;
+            /**
+             * Window End
+             * Format: date
+             */
+            window_end: string;
+            /** Unique Insiders Count */
+            unique_insiders_count: number;
+            /** Transaction Count */
+            transaction_count: number;
+            /** Total Value Usd */
+            total_value_usd: string;
+            /** Latest Filing Accepted At */
+            latest_filing_accepted_at: number;
+            /** Participants */
+            participants: components["schemas"]["SecClusterParticipantDTO"][];
+        };
         /** StressTestPositionDTO */
         StressTestPositionDTO: {
             /** Symbol */
@@ -873,6 +1386,305 @@ export interface operations {
             };
         };
     };
+    register_api_v1_auth_register_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegisterRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthTokenResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    login_api_v1_auth_login_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoginRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthTokenResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    refresh_api_v1_auth_refresh_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthTokenResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    logout_api_v1_auth_logout_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LogoutResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_me_api_v1_auth_me_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthUserDTO"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_admin_overview_api_v1_admin_overview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOverviewResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     list_market_instruments_api_v1_market_instruments_get: {
         parameters: {
             query?: never;
@@ -1048,6 +1860,15 @@ export interface operations {
                     "application/json": components["schemas"]["PortfolioListResponse"];
                 };
             };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Internal Server Error */
             500: {
                 headers: {
@@ -1081,6 +1902,15 @@ export interface operations {
                     "application/json": components["schemas"]["CsvImportResponse"];
                 };
             };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Content Too Large */
             413: {
                 headers: {
@@ -1097,6 +1927,73 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_portfolio_api_v1_portfolio__portfolio_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                portfolio_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortfolioDeleteResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description Internal Server Error */
@@ -1128,6 +2025,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PortfolioSummaryResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Not Found */
@@ -1188,6 +2103,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PortfolioRiskResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Not Found */
@@ -1252,6 +2185,24 @@ export interface operations {
                     "application/json": components["schemas"]["StressTestResponse"];
                 };
             };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Not Found */
             404: {
                 headers: {
@@ -1314,6 +2265,24 @@ export interface operations {
                     "application/json": components["schemas"]["RebalanceResponse"];
                 };
             };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Not Found */
             404: {
                 headers: {
@@ -1343,6 +2312,244 @@ export interface operations {
             };
             /** @description Service Unavailable */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_anomalies_api_v1_anomalies_get: {
+        parameters: {
+            query?: {
+                symbol?: string | null;
+                severity?: ("MEDIUM" | "HIGH" | "CRITICAL") | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnomalyListResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_sec_form4_transactions_api_v1_sec_form4_get: {
+        parameters: {
+            query?: {
+                symbol?: string | null;
+                code?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecForm4ListResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_sec_insider_clusters_api_v1_sec_clusters_get: {
+        parameters: {
+            query?: {
+                symbol?: string | null;
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecClusterListResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_research_brief_api_v1_research__symbol__brief_get: {
+        parameters: {
+            query?: {
+                lang?: "en" | "pl";
+            };
+            header?: never;
+            path: {
+                symbol: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResearchBriefResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    generate_research_brief_api_v1_research__symbol__brief_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                symbol: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResearchBriefRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResearchBriefResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -13,6 +13,7 @@ from scryer.schemas.system_health import (
     SystemHealthResponse,
     SystemStatus,
 )
+from scryer.services.anomaly_ws_hub import AnomalyWsHub
 from scryer.services.worker_health import WorkerHealthRegistry
 from scryer.services.ws_hub import MarketWsHub
 
@@ -29,6 +30,7 @@ async def get_system_health(request: Request) -> SystemHealthResponse:
     db_engine: AsyncEngine = request.app.state.db_engine
     redis_client: Redis = request.app.state.redis_client
     ws_hub: MarketWsHub = request.app.state.ws_hub
+    anomaly_ws_hub: AnomalyWsHub = request.app.state.anomaly_ws_hub
     worker_health: WorkerHealthRegistry = request.app.state.worker_health
     started_at: datetime = request.app.state.started_at
 
@@ -86,7 +88,7 @@ async def get_system_health(request: Request) -> SystemHealthResponse:
         service=settings.app_name,
         timestamp_utc=int(now_utc.timestamp()),
         uptime_seconds=uptime_seconds,
-        ws_active_connections=ws_hub.active_connections,
+        ws_active_connections=ws_hub.active_connections + anomaly_ws_hub.active_connections,
         dependencies=dependencies,
         workers=workers,
     )

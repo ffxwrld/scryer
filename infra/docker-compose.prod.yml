@@ -30,6 +30,11 @@ services:
       DATABASE_URL: ${DATABASE_URL}
       REDIS_URL: ${REDIS_URL}
       CORS_ORIGINS: ${CORS_ORIGINS}
+      TRUST_PROXY_HEADERS: ${TRUST_PROXY_HEADERS:-true}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY}
+      LLM_BASE_URL: ${LLM_BASE_URL:-https://generativelanguage.googleapis.com/v1beta/openai}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-gemini-2.5-flash}
 
   frontend:
     ports: !reset []

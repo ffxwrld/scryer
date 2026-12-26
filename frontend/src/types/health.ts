@@ -14,7 +14,13 @@ export interface ReadyResponse {
 }
 
 export type SystemStatus = 'OK' | 'DEGRADED' | 'DOWN';
-export type WorkerName = 'binance_ws' | 'equity_feed' | 'nbp_fx';
+export type WorkerName =
+  | 'binance_ws'
+  | 'equity_feed'
+  | 'nbp_fx'
+  | 'anomaly_engine'
+  | 'alert_dispatcher'
+  | 'sec_edgar';
 
 export interface DependencyHealthV1 {
   status: SystemStatus;

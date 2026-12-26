@@ -6,18 +6,23 @@ import {
   LineStyle,
   TickMarkType,
   createChart,
+  createSeriesMarkers,
   type CandlestickData,
   type HistogramData,
   type IChartApi,
   type ISeriesApi,
+  type ISeriesMarkersPluginApi,
   type Time,
   type UTCTimestamp,
 } from 'lightweight-charts';
 import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 'react';
 import { useTranslation } from 'react-i18next';
+import { buildAnomalyChartMarkers } from '../lib/anomalyMarkers';
 import { mergeLiveCandleIntoInterval } from '../lib/candleBucket';
+import { buildInsiderBuyChartMarkers, mergeChartMarkers } from '../lib/chartMarkers';
 import { formatPrice, formatTimestamp, formatVolume, normalizeLocale } from '../lib/formatters';
 import { MarketApiError, fetchCandles } from '../lib/marketApi';
+import type { AnomalyEventDTO } from '../types/anomaly';
 import type {
   CandleInterval,
   ChartCandle,
@@ -25,6 +30,10 @@ import type {
   TimezoneMode,
   WsCandleMessage,
 } from '../types/market';
+import type { SecForm4TransactionDTO } from '../types/sec';
+
+const EMPTY_ANOMALIES: readonly AnomalyEventDTO[] = [];
+const EMPTY_INSIDER_TRANSACTIONS: readonly SecForm4TransactionDTO[] = [];
 
 export interface CandleChartProps {
   symbol: string;
@@ -33,6 +42,8 @@ export interface CandleChartProps {
   feedStatus: FeedStatus;
   liveTickHandlerRef: MutableRefObject<((msg: WsCandleMessage) => void) | null>;
   onLatestBarLoaded?: (candle: ChartCandle | null) => void;
+  anomalies?: readonly AnomalyEventDTO[];
+  insiderTransactions?: readonly SecForm4TransactionDTO[];
 }
 
 interface ChartNumericCandle {
@@ -100,6 +111,8 @@ export function CandleChart({
   feedStatus,
   liveTickHandlerRef,
   onLatestBarLoaded,
+  anomalies = EMPTY_ANOMALIES,
+  insiderTransactions = EMPTY_INSIDER_TRANSACTIONS,
 }: CandleChartProps) {
   const { t, i18n } = useTranslation();
 
@@ -107,6 +120,7 @@ export function CandleChart({
   const chartRef = useRef<IChartApi | null>(null);
   const candleSeriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null);
   const volumeSeriesRef = useRef<ISeriesApi<'Histogram'> | null>(null);
+  const markersPluginRef = useRef<ISeriesMarkersPluginApi<Time> | null>(null);
 
   const lastBarRef = useRef<ChartCandle | null>(null);
   const last1mInBucketRef = useRef<ChartCandle | null>(null);
@@ -116,6 +130,8 @@ export function CandleChart({
   const languageRef = useRef<string>(i18n.language);
   const onLatestBarLoadedRef = useRef(onLatestBarLoaded);
   const rawBarsMapRef = useRef<Map<number, ChartCandle>>(new Map());
+  const anomaliesRef = useRef<readonly AnomalyEventDTO[]>(anomalies);
+  const insiderTransactionsRef = useRef<readonly SecForm4TransactionDTO[]>(insiderTransactions);
 
   const openValRef = useRef<HTMLSpanElement | null>(null);
   const highValRef = useRef<HTMLSpanElement | null>(null);
@@ -135,6 +151,36 @@ export function CandleChart({
   activeIntervalRef.current = interval;
   languageRef.current = i18n.language;
   onLatestBarLoadedRef.current = onLatestBarLoaded;
+  anomaliesRef.current = anomalies;
+  insiderTransactionsRef.current = insiderTransactions;
+
+  const syncMarkers = useCallback(() => {
+    const plugin = markersPluginRef.current;
+    if (!plugin) {
+      return;
+    }
+    const currentAnomalies = anomaliesRef.current;
+    const currentInsiderTxs = insiderTransactionsRef.current;
+    if (
+      (currentAnomalies.length === 0 && currentInsiderTxs.length === 0) ||
+      rawBarsMapRef.current.size === 0
+    ) {
+      plugin.setMarkers([]);
+      return;
+    }
+    const loadedBarTimes = new Set<number>(rawBarsMapRef.current.keys());
+    const anomalyMarkers = buildAnomalyChartMarkers(
+      currentAnomalies,
+      loadedBarTimes,
+      activeIntervalRef.current,
+    );
+    const insiderMarkers = buildInsiderBuyChartMarkers(
+      currentInsiderTxs,
+      loadedBarTimes,
+      activeIntervalRef.current,
+    );
+    plugin.setMarkers(mergeChartMarkers(anomalyMarkers, insiderMarkers));
+  }, []);
 
   const writeOhlcvLegend = useCallback((bar: ChartCandle | ChartNumericCandle | null) => {
     const lang = languageRef.current;
@@ -215,6 +261,8 @@ export function CandleChart({
       wickDownColor: '#EF5350',
     });
 
+    const markersPlugin = createSeriesMarkers(candleSeries, []);
+
     const volumeSeries = chart.addSeries(HistogramSeries, {
       priceFormat: { type: 'volume' },
       priceScaleId: 'volume',
@@ -230,6 +278,7 @@ export function CandleChart({
     chartRef.current = chart;
     candleSeriesRef.current = candleSeries;
     volumeSeriesRef.current = volumeSeries;
+    markersPluginRef.current = markersPlugin;
 
     const handleCrosshairMove = (param: { time?: Time }) => {
       if (typeof param.time === 'number') {
@@ -259,6 +308,8 @@ export function CandleChart({
     return () => {
       observer.disconnect();
       chart.unsubscribeCrosshairMove(handleCrosshairMove);
+      markersPluginRef.current?.detach();
+      markersPluginRef.current = null;
       chart.remove();
       chartRef.current = null;
       candleSeriesRef.current = null;
@@ -322,6 +373,7 @@ export function CandleChart({
         return;
       }
 
+      const isNewBar = !rawBarsMapRef.current.has(merged.time);
       lastBarRef.current = merged;
       last1mInBucketRef.current = { ...msg.candle };
       rawBarsMapRef.current.set(merged.time, merged);
@@ -348,13 +400,20 @@ export function CandleChart({
           closeNum >= openNum ? 'rgba(34, 197, 139, 0.28)' : 'rgba(239, 83, 80, 0.28)',
       });
 
+      if (
+        isNewBar &&
+        (anomaliesRef.current.length > 0 || insiderTransactionsRef.current.length > 0)
+      ) {
+        syncMarkers();
+      }
+
       writeOhlcvLegend(merged);
     };
 
     return () => {
       liveTickHandlerRef.current = null;
     };
-  }, [liveTickHandlerRef, writeOhlcvLegend]);
+  }, [liveTickHandlerRef, syncMarkers, writeOhlcvLegend]);
 
   // Race-safe REST historical backfill on symbol / interval change
   useEffect(() => {
@@ -364,6 +423,7 @@ export function CandleChart({
     rawBarsMapRef.current.clear();
     candleSeriesRef.current?.setData([]);
     volumeSeriesRef.current?.setData([]);
+    markersPluginRef.current?.setMarkers([]);
     writeOhlcvLegend(null);
 
     const controller = new AbortController();
@@ -420,6 +480,7 @@ export function CandleChart({
         last1mInBucketRef.current = null;
         isReadyRef.current = true;
 
+        syncMarkers();
         chartRef.current?.timeScale().fitContent();
         writeOhlcvLegend(latest);
         onLatestBarLoadedRef.current?.(latest);
@@ -446,7 +507,12 @@ export function CandleChart({
       controller.abort();
       isReadyRef.current = false;
     };
-  }, [symbol, interval, retryToken, writeOhlcvLegend]);
+  }, [symbol, interval, retryToken, syncMarkers, writeOhlcvLegend]);
+
+  // Sync merged anomaly & insider markers when inputs, symbol, or interval change
+  useEffect(() => {
+    syncMarkers();
+  }, [anomalies, insiderTransactions, symbol, interval, syncMarkers]);
 
   const translatedError = errorInfo
     ? t(`errors.${errorInfo.code}`, {

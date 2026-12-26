@@ -22,6 +22,7 @@ class PortfolioListItemDTO(BaseModel):
     name: str
     base_currency: str
     is_demo: bool
+    is_owned_by_current_user: bool = False
     source_broker: SourceBroker
     transaction_count: int
     created_at: int
@@ -31,6 +32,12 @@ class PortfolioListResponse(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     portfolios: list[PortfolioListItemDTO]
+
+
+class PortfolioDeleteResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    deleted_portfolio_id: str
 
 
 class CorrelationMatrixDTO(BaseModel):

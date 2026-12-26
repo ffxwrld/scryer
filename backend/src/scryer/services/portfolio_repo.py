@@ -6,7 +6,7 @@ from decimal import Decimal
 from typing import Literal, cast
 from uuid import UUID
 
-from sqlalchemy import func, insert, select, text
+from sqlalchemy import delete, func, insert, or_, select, text
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncEngine
 
@@ -27,6 +27,7 @@ class PortfolioRecord:
     created_at: datetime
     source_broker: SourceBroker = "demo"
     target_weights: dict[str, str] | None = None
+    owner_id: UUID | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -38,6 +39,7 @@ class PortfolioListRow:
     source_broker: SourceBroker
     transaction_count: int
     created_at: datetime
+    owner_id: UUID | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -119,6 +121,7 @@ class PortfolioRepo:
             created_at=_ensure_utc(row.created_at),
             source_broker=cast(SourceBroker, row.source_broker),
             target_weights=row.target_weights,
+            owner_id=row.owner_id,
         )
 
     async def get_portfolio_by_id(self, portfolio_id: UUID) -> PortfolioRecord | None:
@@ -138,9 +141,15 @@ class PortfolioRepo:
             created_at=_ensure_utc(row.created_at),
             source_broker=cast(SourceBroker, row.source_broker),
             target_weights=row.target_weights,
+            owner_id=row.owner_id,
         )
 
-    async def list_portfolios(self) -> list[PortfolioListRow]:
+    async def list_portfolios(self, owner_id: UUID | None = None) -> list[PortfolioListRow]:
+        ownership_filter = (
+            Portfolio.owner_id.is_(None)
+            if owner_id is None
+            else or_(Portfolio.owner_id.is_(None), Portfolio.owner_id == owner_id)
+        )
         stmt = (
             select(
                 Portfolio.id,
@@ -148,6 +157,7 @@ class PortfolioRepo:
                 Portfolio.base_currency,
                 Portfolio.is_demo,
                 Portfolio.source_broker,
+                Portfolio.owner_id,
                 Portfolio.created_at,
                 func.count(PortfolioTransaction.id).label("transaction_count"),
             )
@@ -155,6 +165,7 @@ class PortfolioRepo:
                 PortfolioTransaction,
                 PortfolioTransaction.portfolio_id == Portfolio.id,
             )
+            .where(ownership_filter)
             .group_by(Portfolio.id)
             .order_by(
                 Portfolio.is_demo.desc(),
@@ -175,6 +186,7 @@ class PortfolioRepo:
                 source_broker=cast(SourceBroker, row.source_broker),
                 transaction_count=int(row.transaction_count),
                 created_at=_ensure_utc(row.created_at),
+                owner_id=row.owner_id,
             )
             for row in rows
         ]
@@ -198,6 +210,7 @@ class PortfolioRepo:
         source_broker: CsvBroker,
         new_instruments: Sequence[InstrumentUpsertRow],
         transactions: Sequence[ImportedTxRow],
+        owner_id: UUID | None = None,
     ) -> PortfolioRecord:
         deduped_instruments: dict[str, dict[str, object]] = {}
         for inst in new_instruments:
@@ -231,6 +244,7 @@ class PortfolioRepo:
                     name=name,
                     base_currency=base_currency.strip().upper(),
                     is_demo=False,
+                    owner_id=owner_id,
                     source_broker=source_broker,
                     target_weights=None,
                 )
@@ -239,6 +253,7 @@ class PortfolioRepo:
                     Portfolio.name,
                     Portfolio.base_currency,
                     Portfolio.is_demo,
+                    Portfolio.owner_id,
                     Portfolio.source_broker,
                     Portfolio.target_weights,
                     Portfolio.created_at,
@@ -278,7 +293,14 @@ class PortfolioRepo:
             created_at=_ensure_utc(portfolio_row.created_at),
             source_broker=cast(SourceBroker, portfolio_row.source_broker),
             target_weights=portfolio_row.target_weights,
+            owner_id=portfolio_row.owner_id,
         )
+
+    async def delete_portfolio(self, portfolio_id: UUID) -> bool:
+        stmt = delete(Portfolio).where(Portfolio.id == portfolio_id)
+        async with self._engine.begin() as conn:
+            result = await conn.execute(stmt)
+        return bool(result.rowcount and result.rowcount > 0)
 
     async def get_all_fx_rates(self, pairs: Sequence[str]) -> dict[str, list[tuple[date, Decimal]]]:
         normalized = sorted({p.strip().upper() for p in pairs if p.strip()})

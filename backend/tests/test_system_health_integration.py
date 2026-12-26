@@ -18,7 +18,14 @@ from scryer.main import create_app
 from scryer.schemas.system_health import SystemHealthResponse
 from scryer.services.worker_health import WorkerHealthRegistry
 
-_EXPECTED_WORKERS = ("binance_ws", "equity_feed", "nbp_fx")
+_EXPECTED_WORKERS = (
+    "binance_ws",
+    "equity_feed",
+    "nbp_fx",
+    "anomaly_engine",
+    "alert_dispatcher",
+    "sec_edgar",
+)
 _FORBIDDEN_INTERNAL_MARKERS = (
     "Traceback",
     "Exception",
@@ -165,6 +172,9 @@ async def test_system_health_worker_transitions_and_threshold_differentiation(
         )
         assert degraded_payload.workers["equity_feed"].status == "OK"
         assert degraded_payload.workers["nbp_fx"].status == "OK"
+        assert degraded_payload.workers["anomaly_engine"].status == "OK"
+        assert degraded_payload.workers["alert_dispatcher"].status == "OK"
+        assert degraded_payload.workers["sec_edgar"].status == "OK"
 
     # Deterministic threshold differentiation on WorkerHealthRegistry
     unit_registry = WorkerHealthRegistry(settings)
@@ -177,7 +187,7 @@ async def test_system_health_worker_transitions_and_threshold_differentiation(
     unit_registry.record_error("nbp_fx", "ERR_NBP_FX_WORKER_FAILED", at=t0 + timedelta(seconds=2))
     assert unit_registry.snapshot(now_utc=t0 + timedelta(seconds=3))["nbp_fx"].status == "DOWN"
 
-    # Reset all 3 workers to healthy at t0
+    # Reset all 6 workers to healthy at t0
     for worker_name in _EXPECTED_WORKERS:
         unit_registry.record_success(worker_name, at=t0)
 
@@ -188,12 +198,33 @@ async def test_system_health_worker_transitions_and_threshold_differentiation(
     assert snap_16s["binance_ws"].feed_staleness_seconds == 16.0
     assert snap_16s["equity_feed"].status == "OK"
     assert snap_16s["nbp_fx"].status == "OK"
+    assert snap_16s["anomaly_engine"].status == "OK"
+    assert snap_16s["alert_dispatcher"].status == "OK"
+    assert snap_16s["sec_edgar"].status == "OK"
+
+    # alert_dispatcher (threshold = 60s): OK at 60s, DEGRADED at 61s;
+    # anomaly_engine (threshold = 90s): OK at 90s, DEGRADED at 91s
+    assert (
+        unit_registry.snapshot(now_utc=t0 + timedelta(seconds=60))["alert_dispatcher"].status
+        == "OK"
+    )
+    snap_61s = unit_registry.snapshot(now_utc=t0 + timedelta(seconds=61))
+    assert snap_61s["alert_dispatcher"].status == "DEGRADED"
+    assert snap_61s["anomaly_engine"].status == "OK"
+    assert (
+        unit_registry.snapshot(now_utc=t0 + timedelta(seconds=90))["anomaly_engine"].status == "OK"
+    )
+    assert (
+        unit_registry.snapshot(now_utc=t0 + timedelta(seconds=91))["anomaly_engine"].status
+        == "DEGRADED"
+    )
 
     # equity_feed & nbp_fx (threshold = 96h): still OK at 72h, DEGRADED after > 96h
     snap_72h = unit_registry.snapshot(now_utc=t0 + timedelta(hours=72))
     assert snap_72h["equity_feed"].status == "OK"
     assert snap_72h["nbp_fx"].status == "OK"
     assert snap_72h["binance_ws"].status == "DEGRADED"
+    assert snap_72h["sec_edgar"].status == "DEGRADED"
 
     snap_97h = unit_registry.snapshot(now_utc=t0 + timedelta(hours=97))
     assert snap_97h["equity_feed"].status == "DEGRADED"
@@ -262,6 +293,54 @@ async def test_system_health_worker_transitions_and_threshold_differentiation(
     assert recovered_snap.status == "OK"
     assert recovered_snap.consecutive_errors == 0
     assert recovered_snap.last_error_code is None
+
+    # sec_edgar threshold = max(7200s, 2 * sec_poll_interval_seconds)
+    # Default sec_poll_interval_seconds=1800.0 -> 7200.0s threshold
+    t_sec = t0 + timedelta(hours=210)
+    unit_registry.record_success("sec_edgar", at=t_sec)
+    assert (
+        unit_registry.snapshot(now_utc=t_sec + timedelta(seconds=3600))["sec_edgar"].status == "OK"
+    )
+    assert (
+        unit_registry.snapshot(now_utc=t_sec + timedelta(seconds=7200))["sec_edgar"].status == "OK"
+    )
+    assert (
+        unit_registry.snapshot(now_utc=t_sec + timedelta(seconds=7201))["sec_edgar"].status
+        == "DEGRADED"
+    )
+    for err_i in range(3):
+        unit_registry.record_error(
+            "sec_edgar",
+            "ERR_SEC_FETCH_FAILED",
+            at=t_sec + timedelta(seconds=10 + err_i),
+        )
+    assert (
+        unit_registry.snapshot(now_utc=t_sec + timedelta(seconds=14400))["sec_edgar"].status
+        == "DEGRADED"
+    )
+    sec_down = unit_registry.snapshot(now_utc=t_sec + timedelta(seconds=14401))["sec_edgar"]
+    assert sec_down.status == "DOWN"
+    assert sec_down.consecutive_errors == 3
+    assert sec_down.last_error_code == "ERR_SEC_FETCH_FAILED"
+
+    # Scaled sec_poll_interval_seconds=5400.0 -> 10800.0s threshold (>= 2 * interval)
+    scaled_settings = Settings(
+        database_url=settings.database_url,
+        redis_url=settings.redis_url,
+        app_env="test",
+        enable_market_workers=False,
+        sec_poll_interval_seconds=5400.0,
+    )
+    scaled_registry = WorkerHealthRegistry(scaled_settings)
+    scaled_registry.record_success("sec_edgar", at=t_sec)
+    assert (
+        scaled_registry.snapshot(now_utc=t_sec + timedelta(seconds=10800))["sec_edgar"].status
+        == "OK"
+    )
+    assert (
+        scaled_registry.snapshot(now_utc=t_sec + timedelta(seconds=10801))["sec_edgar"].status
+        == "DEGRADED"
+    )
 
 
 @pytest.mark.asyncio

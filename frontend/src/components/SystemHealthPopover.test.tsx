@@ -44,6 +44,27 @@ function makeHealth(overrides: Partial<SystemHealthResponse> = {}): SystemHealth
         consecutive_errors: 0,
         last_error_code: null,
       },
+      anomaly_engine: {
+        status: 'OK',
+        last_success_at: SAMPLE_TS - 12,
+        feed_staleness_seconds: 12,
+        consecutive_errors: 0,
+        last_error_code: null,
+      },
+      alert_dispatcher: {
+        status: 'OK',
+        last_success_at: SAMPLE_TS - 5,
+        feed_staleness_seconds: 5,
+        consecutive_errors: 0,
+        last_error_code: null,
+      },
+      sec_edgar: {
+        status: 'OK',
+        last_success_at: SAMPLE_TS - 900,
+        feed_staleness_seconds: 900,
+        consecutive_errors: 0,
+        last_error_code: null,
+      },
     },
     ...overrides,
   };
@@ -148,7 +169,7 @@ describe('SystemHealthPopover', () => {
     expect(onClose).toHaveBeenCalledTimes(3);
   });
 
-  it('renders OK state with uptime, ws_active_connections, dependencies, and all 3 workers', () => {
+  it('renders OK state with uptime, ws_active_connections, dependencies, and all 6 workers', () => {
     renderPopover({ health: makeHealth() });
 
     const dialog = screen.getByRole('dialog');
@@ -162,6 +183,9 @@ describe('SystemHealthPopover', () => {
     const binanceRow = screen.getByTestId('worker-row-binance_ws');
     const equityRow = screen.getByTestId('worker-row-equity_feed');
     const nbpRow = screen.getByTestId('worker-row-nbp_fx');
+    const anomalyRow = screen.getByTestId('worker-row-anomaly_engine');
+    const dispatcherRow = screen.getByTestId('worker-row-alert_dispatcher');
+    const secRow = screen.getByTestId('worker-row-sec_edgar');
 
     expect(within(binanceRow).getByText(en.status.workers.binance_ws)).toBeInTheDocument();
     expect(within(binanceRow).getByText(en.status.sysState.OK)).toBeInTheDocument();
@@ -174,6 +198,18 @@ describe('SystemHealthPopover', () => {
     expect(within(nbpRow).getByText(en.status.workers.nbp_fx)).toBeInTheDocument();
     expect(within(nbpRow).getByText(en.status.sysState.OK)).toBeInTheDocument();
     expect(within(nbpRow).getByText('2h')).toBeInTheDocument();
+
+    expect(within(anomalyRow).getByText(en.status.workers.anomaly_engine)).toBeInTheDocument();
+    expect(within(anomalyRow).getByText(en.status.sysState.OK)).toBeInTheDocument();
+    expect(within(anomalyRow).getByText('12s')).toBeInTheDocument();
+
+    expect(within(dispatcherRow).getByText(en.status.workers.alert_dispatcher)).toBeInTheDocument();
+    expect(within(dispatcherRow).getByText(en.status.sysState.OK)).toBeInTheDocument();
+    expect(within(dispatcherRow).getByText('5s')).toBeInTheDocument();
+
+    expect(within(secRow).getByText(en.status.workers.sec_edgar)).toBeInTheDocument();
+    expect(within(secRow).getByText(en.status.sysState.OK)).toBeInTheDocument();
+    expect(within(secRow).getByText('15m')).toBeInTheDocument();
   });
 
   it('renders DEGRADED and DOWN states with translated error codes and network failure fallback', () => {
@@ -198,6 +234,27 @@ describe('SystemHealthPopover', () => {
           status: 'OK',
           last_success_at: SAMPLE_TS,
           feed_staleness_seconds: 20,
+          consecutive_errors: 0,
+          last_error_code: null,
+        },
+        anomaly_engine: {
+          status: 'OK',
+          last_success_at: SAMPLE_TS,
+          feed_staleness_seconds: 8,
+          consecutive_errors: 0,
+          last_error_code: null,
+        },
+        alert_dispatcher: {
+          status: 'OK',
+          last_success_at: SAMPLE_TS,
+          feed_staleness_seconds: 3,
+          consecutive_errors: 0,
+          last_error_code: null,
+        },
+        sec_edgar: {
+          status: 'OK',
+          last_success_at: SAMPLE_TS - 900,
+          feed_staleness_seconds: 900,
           consecutive_errors: 0,
           last_error_code: null,
         },
@@ -307,6 +364,9 @@ describe('SystemHealthPopover', () => {
     expect(screen.getByText(pl.status.workers.binance_ws)).toBeInTheDocument();
     expect(screen.getByText(pl.status.workers.equity_feed)).toBeInTheDocument();
     expect(screen.getByText(pl.status.workers.nbp_fx)).toBeInTheDocument();
+    expect(screen.getByText(pl.status.workers.anomaly_engine)).toBeInTheDocument();
+    expect(screen.getByText(pl.status.workers.alert_dispatcher)).toBeInTheDocument();
+    expect(screen.getByText(pl.status.workers.sec_edgar)).toBeInTheDocument();
 
     const expectedLocalPl = formatTimestamp(SAMPLE_TS, 'pl', 'LOCAL');
     expect(within(screen.getByTestId('worker-row-binance_ws')).getByText(expectedLocalPl)).toBeInTheDocument();

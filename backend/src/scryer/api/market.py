@@ -22,10 +22,13 @@ class ScryerApiError(Exception):
         status_code: int,
         error_code: str,
         meta: dict[str, Any] | None = None,
+        *,
+        clear_auth_cookie: bool = False,
     ) -> None:
         self.status_code = status_code
         self.error_code = error_code
         self.meta: dict[str, Any] = meta if meta is not None else {}
+        self.clear_auth_cookie = clear_auth_cookie
         super().__init__(error_code)
 
 

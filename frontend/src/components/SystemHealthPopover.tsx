@@ -22,7 +22,14 @@ export interface SystemHealthPopoverProps {
 
 type DisplayStatus = SystemStatus | 'CHECKING';
 
-const WORKER_ORDER: readonly WorkerName[] = ['binance_ws', 'equity_feed', 'nbp_fx'];
+const WORKER_ORDER: readonly WorkerName[] = [
+  'binance_ws',
+  'equity_feed',
+  'nbp_fx',
+  'anomaly_engine',
+  'alert_dispatcher',
+  'sec_edgar',
+];
 
 const STATUS_BADGE_STYLES: Record<DisplayStatus, string> = {
   OK: 'border-up/40 bg-up-tint text-up',

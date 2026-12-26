@@ -1,8 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useAuth } from '../contexts/AuthContext';
+import { useAnomalyStream } from '../hooks/useAnomalyStream';
 import { useFxRates } from '../hooks/useFxRates';
 import { useMarketStream } from '../hooks/useMarketStream';
 import { usePortfolios } from '../hooks/usePortfolios';
 import { usePortfolioSummary } from '../hooks/usePortfolioSummary';
+import { useResearchBrief } from '../hooks/useResearchBrief';
+import { useSecRadar } from '../hooks/useSecRadar';
 import { fetchCandles, fetchInstruments } from '../lib/marketApi';
 import type {
   CandleInterval,
@@ -11,9 +16,11 @@ import type {
   TimezoneMode,
   WsCandleMessage,
 } from '../types/market';
+import type { ResearchLang } from '../types/research';
+import { AuthModal } from './AuthModal';
 import { CandleChart } from './CandleChart';
 import { DemoPortfolioDock } from './DemoPortfolioDock';
-import { IntelligencePanel, type WatchlistQuote } from './IntelligencePanel';
+import { type IntelTabId, IntelligencePanel, type WatchlistQuote } from './IntelligencePanel';
 import { type ActiveView, LeftRail } from './LeftRail';
 import { RiskLabView } from './RiskLabView';
 import { SystemStatusBar } from './SystemStatusBar';
@@ -32,6 +39,10 @@ function computeBarChangePercent(candle: ChartCandle | null): number | null {
 }
 
 export function TerminalShell() {
+  const { i18n } = useTranslation();
+  const currentLang: ResearchLang = i18n.language.toLowerCase().startsWith('pl') ? 'pl' : 'en';
+  const auth = useAuth();
+
   const [activeView, setActiveView] = useState<ActiveView>('terminal');
   const [activePortfolioId, setActivePortfolioId] = useState<string | null>(null);
   const [instruments, setInstruments] = useState<InstrumentDTO[]>([]);
@@ -42,12 +53,28 @@ export function TerminalShell() {
   const [intelCollapsed, setIntelCollapsed] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.innerWidth < 1440 : false,
   );
+  const [activeIntelTab, setActiveIntelTab] = useState<IntelTabId>('watchlist');
   const [quotesBySymbol, setQuotesBySymbol] = useState<Record<string, WatchlistQuote>>({});
   const [activeBarChange, setActiveBarChange] = useState<number | null>(null);
   const [loadedLatestPrice, setLoadedLatestPrice] = useState<string | null>(null);
   const [loadedLatestTime, setLoadedLatestTime] = useState<number | null>(null);
 
   const portfoliosState = usePortfolios();
+  const refreshPortfolios = portfoliosState.refresh;
+  const currentUserId = auth.user?.id ?? null;
+  const prevUserIdRef = useRef<string | null>(currentUserId);
+
+  useEffect(() => {
+    const prevUserId = prevUserIdRef.current;
+    if (prevUserId !== currentUserId) {
+      prevUserIdRef.current = currentUserId;
+      if (prevUserId !== null && currentUserId === null) {
+        setActivePortfolioId(null);
+      }
+      refreshPortfolios();
+    }
+  }, [currentUserId, refreshPortfolios]);
+
   const resolvedPortfolioId = useMemo(() => {
     if (activePortfolioId) {
       return activePortfolioId;
@@ -58,6 +85,30 @@ export function TerminalShell() {
 
   const portfolioSummary = usePortfolioSummary(resolvedPortfolioId);
   const fxRates = useFxRates();
+  const anomalyStream = useAnomalyStream();
+  const { markAllRead: markAnomaliesRead } = anomalyStream;
+  const secRadar = useSecRadar();
+  const researchBrief = useResearchBrief(activeSymbol, currentLang);
+
+  const activeSymbolAnomalies = useMemo(() => {
+    const target = activeSymbol.trim().toUpperCase();
+    return anomalyStream.anomalies.filter(
+      (item) => item.symbol.trim().toUpperCase() === target,
+    );
+  }, [anomalyStream.anomalies, activeSymbol]);
+
+  const activeSymbolSecTransactions = useMemo(() => {
+    const target = activeSymbol.trim().toUpperCase();
+    return secRadar.transactions.filter(
+      (tx) => tx.symbol.trim().toUpperCase() === target,
+    );
+  }, [secRadar.transactions, activeSymbol]);
+
+  useEffect(() => {
+    if (!intelCollapsed && activeIntelTab === 'anomalies' && anomalyStream.unreadCount > 0) {
+      markAnomaliesRead();
+    }
+  }, [intelCollapsed, activeIntelTab, anomalyStream.unreadCount, markAnomaliesRead]);
 
   const chartTickHandlerRef = useRef<((msg: WsCandleMessage) => void) | null>(null);
   const lastUiQuoteFlushRef = useRef<number>(0);
@@ -227,9 +278,44 @@ export function TerminalShell() {
     setTimezoneMode((prev) => (prev === 'UTC' ? 'LOCAL' : 'UTC'));
   }, []);
 
-  const handleToggleIntel = useCallback(() => {
-    setIntelCollapsed((prev) => !prev);
+  const handleSelectIntelTab = useCallback(
+    (tab: IntelTabId) => {
+      setActiveIntelTab(tab);
+      if (tab === 'anomalies') {
+        markAnomaliesRead();
+      }
+    },
+    [markAnomaliesRead],
+  );
+
+  const handleOpenAnomalies = useCallback(() => {
+    setActiveView('terminal');
+    setIntelCollapsed(false);
+    setActiveIntelTab('anomalies');
+    markAnomaliesRead();
+  }, [markAnomaliesRead]);
+
+  const handleOpenSecRadar = useCallback(() => {
+    setActiveView('terminal');
+    setIntelCollapsed(false);
+    setActiveIntelTab('sec');
   }, []);
+
+  const handleOpenResearch = useCallback(() => {
+    setActiveView('terminal');
+    setIntelCollapsed(false);
+    setActiveIntelTab('ai');
+  }, []);
+
+  const handleToggleIntel = useCallback(() => {
+    setIntelCollapsed((prev) => {
+      const next = !prev;
+      if (!next && activeIntelTab === 'anomalies') {
+        markAnomaliesRead();
+      }
+      return next;
+    });
+  }, [activeIntelTab, markAnomaliesRead]);
 
   const effectivePrice = useMemo(
     () => streamState.lastPrice ?? loadedLatestPrice,
@@ -249,9 +335,33 @@ export function TerminalShell() {
     [portfoliosState],
   );
 
+  const handlePortfolioDeleted = useCallback(
+    (deletedPortfolioId: string) => {
+      setActivePortfolioId((prev) => (prev === deletedPortfolioId ? null : prev));
+      portfoliosState.refresh();
+    },
+    [portfoliosState],
+  );
+
+  const handleLogout = useCallback(async () => {
+    setActivePortfolioId(null);
+    await auth.logout();
+  }, [auth]);
+
   return (
     <div className="scryer-shell" data-intel-collapsed={intelCollapsed ? 'true' : 'false'}>
-      <LeftRail activeView={activeView} onSelectView={setActiveView} />
+      <LeftRail
+        activeView={activeView}
+        anomaliesActive={activeView === 'terminal' && !intelCollapsed && activeIntelTab === 'anomalies'}
+        unreadAnomaliesCount={anomalyStream.unreadCount}
+        secActive={activeView === 'terminal' && !intelCollapsed && activeIntelTab === 'sec'}
+        secClustersCount={secRadar.clusters.length}
+        researchActive={activeView === 'terminal' && !intelCollapsed && activeIntelTab === 'ai'}
+        onSelectView={setActiveView}
+        onOpenAnomalies={handleOpenAnomalies}
+        onOpenSecRadar={handleOpenSecRadar}
+        onOpenResearch={handleOpenResearch}
+      />
 
       <TopBar
         instruments={instruments}
@@ -261,9 +371,14 @@ export function TerminalShell() {
         barChangePercent={activeBarChange}
         feedStatus={streamState.feedStatus}
         intelCollapsed={intelCollapsed}
+        user={auth.user}
         onSelectSymbol={handleSelectSymbol}
         onSelectInterval={setActiveInterval}
         onToggleIntel={handleToggleIntel}
+        onOpenAuthModal={() => auth.openAuthModal('login')}
+        onLogout={() => {
+          void handleLogout();
+        }}
       />
 
       <main className="scryer-main flex flex-col overflow-hidden bg-canvas">
@@ -276,6 +391,8 @@ export function TerminalShell() {
               feedStatus={streamState.feedStatus}
               liveTickHandlerRef={chartTickHandlerRef}
               onLatestBarLoaded={handleLatestBarLoaded}
+              anomalies={activeSymbolAnomalies}
+              insiderTransactions={activeSymbolSecTransactions}
             />
 
             <DemoPortfolioDock
@@ -299,6 +416,7 @@ export function TerminalShell() {
             onSelectPortfolio={setActivePortfolioId}
             onRefreshPortfolios={portfoliosState.refresh}
             onPortfolioImported={handlePortfolioImported}
+            onPortfolioDeleted={handlePortfolioDeleted}
           />
         )}
       </main>
@@ -319,10 +437,32 @@ export function TerminalShell() {
         fxData={fxRates.data}
         fxLoading={fxRates.loading}
         fxError={fxRates.error}
+        anomalies={anomalyStream.anomalies}
+        anomaliesLoading={anomalyStream.loading}
+        anomaliesError={anomalyStream.error}
+        anomaliesWsConnected={anomalyStream.wsConnected}
+        unreadAnomaliesCount={anomalyStream.unreadCount}
+        secClusters={secRadar.clusters}
+        secTransactions={secRadar.transactions}
+        secWindowDays={secRadar.windowDays}
+        secMinInsiders={secRadar.minInsiders}
+        secMinTotalValueUsd={secRadar.minTotalValueUsd}
+        secLoading={secRadar.loading}
+        secError={secRadar.error}
+        researchBrief={researchBrief.brief}
+        researchLoading={researchBrief.loading}
+        researchGenerating={researchBrief.generating}
+        researchError={researchBrief.error}
+        activeTab={activeIntelTab}
         timezoneMode={timezoneMode}
+        onSelectTab={handleSelectIntelTab}
         onSelectSymbol={handleSelectSymbol}
         onCloseDrawer={() => setIntelCollapsed(true)}
         onRetryFx={fxRates.refresh}
+        onRetryAnomalies={anomalyStream.refresh}
+        onRetrySec={secRadar.refresh}
+        onGenerateResearchBrief={researchBrief.generate}
+        onRetryResearchBrief={researchBrief.refresh}
       />
 
       <SystemStatusBar
@@ -330,6 +470,12 @@ export function TerminalShell() {
         lastTickTime={effectiveTickTime}
         timezoneMode={timezoneMode}
         onToggleTimezone={handleToggleTimezone}
+      />
+
+      <AuthModal
+        open={auth.authModalOpen}
+        initialTab={auth.authModalInitialTab}
+        onClose={auth.closeAuthModal}
       />
     </div>
   );

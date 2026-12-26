@@ -3,15 +3,27 @@ import { X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { ApiErrorState } from '../hooks/usePortfolioSummary';
 import { formatPercent, formatPrice } from '../lib/formatters';
+import type { AnomalyEventDTO } from '../types/anomaly';
 import type { FeedStatus, InstrumentDTO, TimezoneMode } from '../types/market';
 import type { FxLatestResponse } from '../types/portfolio';
+import type { ResearchBriefResponse } from '../types/research';
+import type { SecForm4TransactionDTO, SecInsiderClusterDTO } from '../types/sec';
+import { AiBriefTab } from './AiBriefTab';
+import { AnomaliesTab } from './AnomaliesTab';
 import { FxRatesTab } from './FxRatesTab';
+import { SecRadarTab } from './SecRadarTab';
 
 export interface WatchlistQuote {
   price: string | null;
   changePercent: number | null;
   status: FeedStatus;
 }
+
+export type IntelTabId = 'watchlist' | 'fx' | 'anomalies' | 'sec' | 'ai';
+
+const EMPTY_ANOMALIES: readonly AnomalyEventDTO[] = [];
+const EMPTY_SEC_CLUSTERS: readonly SecInsiderClusterDTO[] = [];
+const EMPTY_SEC_TRANSACTIONS: readonly SecForm4TransactionDTO[] = [];
 
 export interface IntelligencePanelProps {
   instruments: readonly InstrumentDTO[];
@@ -21,14 +33,36 @@ export interface IntelligencePanelProps {
   fxData?: FxLatestResponse | null;
   fxLoading?: boolean;
   fxError?: ApiErrorState | null;
+  anomalies?: readonly AnomalyEventDTO[];
+  anomaliesLoading?: boolean;
+  anomaliesError?: ApiErrorState | null;
+  anomaliesWsConnected?: boolean;
+  unreadAnomaliesCount?: number;
+  secClusters?: readonly SecInsiderClusterDTO[];
+  secTransactions?: readonly SecForm4TransactionDTO[];
+  secWindowDays?: number;
+  secMinInsiders?: number;
+  secMinTotalValueUsd?: string;
+  secLoading?: boolean;
+  secError?: ApiErrorState | null;
+  researchBrief?: ResearchBriefResponse | null;
+  researchLoading?: boolean;
+  researchGenerating?: boolean;
+  researchError?: ApiErrorState | null;
+  activeTab?: IntelTabId;
   timezoneMode?: TimezoneMode;
+  onSelectTab?: (tab: IntelTabId) => void;
   onSelectSymbol: (symbol: string) => void;
   onCloseDrawer: () => void;
   onRetryFx?: () => void;
+  onRetryAnomalies?: () => void;
+  onRetrySec?: () => void;
+  onGenerateResearchBrief?: (forceRefresh?: boolean) => void;
+  onRetryResearchBrief?: () => void;
 }
 
 interface IntelTab {
-  id: 'watchlist' | 'fx' | 'sec' | 'ai';
+  id: IntelTabId;
   labelKey: string;
   enabled: boolean;
 }
@@ -36,8 +70,9 @@ interface IntelTab {
 const INTEL_TABS: readonly IntelTab[] = [
   { id: 'watchlist', labelKey: 'intel.tabs.watchlist', enabled: true },
   { id: 'fx', labelKey: 'intel.tabs.fx', enabled: true },
-  { id: 'sec', labelKey: 'intel.tabs.sec', enabled: false },
-  { id: 'ai', labelKey: 'intel.tabs.ai', enabled: false },
+  { id: 'anomalies', labelKey: 'intel.tabs.anomalies', enabled: true },
+  { id: 'sec', labelKey: 'intel.tabs.sec', enabled: true },
+  { id: 'ai', labelKey: 'intel.tabs.ai', enabled: true },
 ];
 
 export function IntelligencePanel({
@@ -48,13 +83,43 @@ export function IntelligencePanel({
   fxData = null,
   fxLoading = false,
   fxError = null,
+  anomalies = EMPTY_ANOMALIES,
+  anomaliesLoading = false,
+  anomaliesError = null,
+  anomaliesWsConnected,
+  unreadAnomaliesCount = 0,
+  secClusters = EMPTY_SEC_CLUSTERS,
+  secTransactions = EMPTY_SEC_TRANSACTIONS,
+  secWindowDays = 14,
+  secMinInsiders = 2,
+  secMinTotalValueUsd = '50000',
+  secLoading = false,
+  secError = null,
+  researchBrief = null,
+  researchLoading = false,
+  researchGenerating = false,
+  researchError = null,
+  activeTab: controlledActiveTab,
   timezoneMode = 'UTC',
+  onSelectTab,
   onSelectSymbol,
   onCloseDrawer,
   onRetryFx = () => {},
+  onRetryAnomalies = () => {},
+  onRetrySec = () => {},
+  onGenerateResearchBrief = () => {},
+  onRetryResearchBrief = () => {},
 }: IntelligencePanelProps) {
   const { t, i18n } = useTranslation();
-  const [activeTab, setActiveTab] = useState<'watchlist' | 'fx'>('watchlist');
+  const [internalActiveTab, setInternalActiveTab] = useState<IntelTabId>('watchlist');
+  const activeTab = controlledActiveTab ?? internalActiveTab;
+
+  const handleTabClick = (tabId: IntelTabId) => {
+    if (controlledActiveTab === undefined) {
+      setInternalActiveTab(tabId);
+    }
+    onSelectTab?.(tabId);
+  };
 
   const statusStyles: Record<FeedStatus, string> = {
     LIVE: 'border-up/35 bg-up-tint text-up',
@@ -85,11 +150,16 @@ export function IntelligencePanel({
       <div
         role="tablist"
         aria-label={t('intel.title')}
-        className="flex h-9 shrink-0 items-center gap-1 border-b border-border px-2"
+        className="flex h-9 shrink-0 items-center gap-0.5 overflow-x-auto border-b border-border px-2"
       >
         {INTEL_TABS.map((tab) => {
           const label = t(tab.labelKey);
           const isSelected = tab.enabled && activeTab === tab.id;
+          const isAnomaliesTab = tab.id === 'anomalies';
+          const isSecTab = tab.id === 'sec';
+          const showUnreadBadge = isAnomaliesTab && unreadAnomaliesCount > 0;
+          const showSecClusterBadge = isSecTab && secClusters.length > 0;
+
           return (
             <button
               key={tab.id}
@@ -99,27 +169,85 @@ export function IntelligencePanel({
               aria-selected={isSelected}
               disabled={!tab.enabled}
               onClick={() => {
-                if (tab.id === 'watchlist' || tab.id === 'fx') {
-                  setActiveTab(tab.id);
+                if (tab.enabled) {
+                  handleTabClick(tab.id);
                 }
               }}
               title={tab.enabled ? label : t('intel.tabDisabledTooltip', { label })}
               className={
                 !tab.enabled
-                  ? 'cursor-not-allowed px-2.5 py-1.5 text-xs font-medium text-text-disabled'
+                  ? 'shrink-0 cursor-not-allowed px-2 py-1.5 text-xs font-medium text-text-disabled'
                   : isSelected
-                    ? 'border-b-2 border-accent bg-surface-selected px-2.5 py-1.5 text-xs font-semibold text-text-primary'
-                    : 'hover-surface px-2.5 py-1.5 text-xs font-medium text-text-secondary'
+                    ? 'inline-flex shrink-0 items-center gap-1.5 border-b-2 border-accent bg-surface-selected px-2 py-1.5 text-xs font-semibold text-text-primary'
+                    : 'hover-surface inline-flex shrink-0 items-center gap-1.5 px-2 py-1.5 text-xs font-medium text-text-secondary'
               }
             >
-              {label}
+              {isAnomaliesTab && (
+                <span className="h-1.5 w-1.5 rounded-full bg-anomaly" aria-hidden="true" />
+              )}
+              {isSecTab && (
+                <span className="h-1.5 w-1.5 rounded-full bg-insider" aria-hidden="true" />
+              )}
+              <span>{label}</span>
+              {showUnreadBadge && (
+                <span
+                  data-testid="intel-tab-anomalies-unread"
+                  className="num-mono rounded-xs bg-anomaly-tint px-1 py-0.25 text-[10px] font-semibold text-anomaly"
+                >
+                  {unreadAnomaliesCount}
+                </span>
+              )}
+              {showSecClusterBadge && (
+                <span
+                  data-testid="intel-tab-sec-clusters"
+                  className="num-mono rounded-xs bg-insider-tint px-1 py-0.25 text-[10px] font-semibold text-insider"
+                >
+                  {secClusters.length}
+                </span>
+              )}
             </button>
           );
         })}
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto">
-        {activeTab === 'fx' ? (
+        {activeTab === 'ai' ? (
+          <AiBriefTab
+            activeSymbol={activeSymbol}
+            brief={researchBrief}
+            loading={researchLoading}
+            generating={researchGenerating}
+            error={researchError}
+            timezoneMode={timezoneMode}
+            onGenerate={onGenerateResearchBrief}
+            onRetry={onRetryResearchBrief}
+          />
+        ) : activeTab === 'sec' ? (
+          <SecRadarTab
+            clusters={secClusters}
+            transactions={secTransactions}
+            windowDays={secWindowDays}
+            minInsiders={secMinInsiders}
+            minTotalValueUsd={secMinTotalValueUsd}
+            loading={secLoading}
+            error={secError}
+            activeSymbol={activeSymbol}
+            timezoneMode={timezoneMode}
+            onSelectSymbol={onSelectSymbol}
+            onRetry={onRetrySec}
+          />
+        ) : activeTab === 'anomalies' ? (
+          <AnomaliesTab
+            anomalies={anomalies}
+            loading={anomaliesLoading}
+            error={anomaliesError}
+            activeSymbol={activeSymbol}
+            timezoneMode={timezoneMode}
+            wsConnected={anomaliesWsConnected}
+            onSelectSymbol={onSelectSymbol}
+            onRetry={onRetryAnomalies}
+          />
+        ) : activeTab === 'fx' ? (
           <FxRatesTab
             data={fxData}
             loading={fxLoading}

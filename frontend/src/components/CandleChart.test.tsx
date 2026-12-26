@@ -4,12 +4,17 @@ import { I18nextProvider } from 'react-i18next';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { i18n } from '../i18n';
 import { fetchCandles } from '../lib/marketApi';
+import type { AnomalyEventDTO } from '../types/anomaly';
 import type { ChartCandle, WsCandleMessage } from '../types/market';
+import type { SecForm4TransactionDTO } from '../types/sec';
 import { CandleChart } from './CandleChart';
 
 const {
   mockCreateChart,
   mockAddSeries,
+  mockCreateSeriesMarkers,
+  mockSetMarkers,
+  mockDetachMarkers,
   mockSeriesPriceScale,
   mockChartTimeScale,
   mockApplyOptions,
@@ -30,6 +35,13 @@ const {
     update,
     priceScale: seriesPriceScale,
   }));
+  const setMarkers = vi.fn();
+  const detachMarkers = vi.fn();
+  const createSeriesMarkers = vi.fn(() => ({
+    setMarkers,
+    markers: vi.fn(() => []),
+    detach: detachMarkers,
+  }));
   const applyOptions = vi.fn();
   const resize = vi.fn();
   const remove = vi.fn();
@@ -46,6 +58,9 @@ const {
   return {
     mockCreateChart: createChart,
     mockAddSeries: addSeries,
+    mockCreateSeriesMarkers: createSeriesMarkers,
+    mockSetMarkers: setMarkers,
+    mockDetachMarkers: detachMarkers,
     mockSeriesPriceScale: seriesPriceScale,
     mockChartTimeScale: chartTimeScale,
     mockApplyOptions: applyOptions,
@@ -71,6 +86,7 @@ vi.mock('lightweight-charts', () => ({
     TimeWithSeconds: 4,
   },
   createChart: mockCreateChart,
+  createSeriesMarkers: mockCreateSeriesMarkers,
 }));
 
 vi.mock('../lib/marketApi', async (importOriginal) => {
@@ -226,6 +242,194 @@ describe('CandleChart', () => {
     });
 
     unmount();
+    expect(mockDetachMarkers).toHaveBeenCalledTimes(1);
     expect(mockRemove).toHaveBeenCalledTimes(1);
+  });
+
+  it('creates v5 markers plugin, clears on symbol/interval switch, syncs #F97316 markers, and detaches before remove', async () => {
+    const liveTickHandlerRef = createRef<((msg: WsCandleMessage) => void) | null>();
+    const anomalies: AnomalyEventDTO[] = [
+      {
+        id: 'anom-bar-1',
+        detected_at: 1797163215, // aligns to 1797163200 on 1m
+        symbol: 'BTCUSDT',
+        anomaly_type: 'VOLUME_SPIKE',
+        severity: 'HIGH',
+        z_score: '4.2500',
+        metric_value: '250.00000000',
+        baseline_mean: '50.00000000',
+        baseline_std: '47.05882353',
+        metadata: {},
+        delivery_status: 'SENT',
+      },
+      {
+        id: 'anom-unloaded',
+        detected_at: 1797169999, // not in SAMPLE_CANDLES
+        symbol: 'BTCUSDT',
+        anomaly_type: 'PRICE_MOVE',
+        severity: 'CRITICAL',
+        z_score: '5.5000',
+        metric_value: '0.08000000',
+        baseline_mean: '0.00100000',
+        baseline_std: '0.01436364',
+        metadata: {},
+        delivery_status: 'SENT',
+      },
+    ];
+
+    const { rerender, unmount } = render(
+      <I18nextProvider i18n={i18n}>
+        <CandleChart
+          symbol="BTCUSDT"
+          interval="1m"
+          timezoneMode="UTC"
+          feedStatus="LIVE"
+          liveTickHandlerRef={liveTickHandlerRef}
+          anomalies={anomalies}
+        />
+      </I18nextProvider>,
+    );
+
+    expect(mockCreateSeriesMarkers).toHaveBeenCalledTimes(1);
+    expect(mockCreateSeriesMarkers).toHaveBeenCalledWith(
+      expect.objectContaining({ setData: mockSetData }),
+      [],
+    );
+
+    await waitFor(() => {
+      expect(mockSetMarkers).toHaveBeenCalledWith([
+        {
+          time: 1797163200,
+          position: 'aboveBar',
+          shape: 'circle',
+          color: '#F97316',
+          id: 'anom-bar-1',
+        },
+      ]);
+    });
+
+    mockSetMarkers.mockClear();
+
+    // Switching symbol clears markers immediately with []
+    rerender(
+      <I18nextProvider i18n={i18n}>
+        <CandleChart
+          symbol="ETHUSDT"
+          interval="1m"
+          timezoneMode="UTC"
+          feedStatus="LIVE"
+          liveTickHandlerRef={liveTickHandlerRef}
+          anomalies={[]}
+        />
+      </I18nextProvider>,
+    );
+
+    expect(mockSetMarkers).toHaveBeenCalledWith([]);
+    await waitFor(() => {
+      expect(mockedFetchCandles).toHaveBeenCalledTimes(2);
+    });
+
+    unmount();
+    expect(mockDetachMarkers).toHaveBeenCalledTimes(1);
+    expect(mockRemove).toHaveBeenCalledTimes(1);
+    expect(mockDetachMarkers.mock.invocationCallOrder[0]).toBeLessThan(
+      mockRemove.mock.invocationCallOrder[0]!,
+    );
+  });
+
+  it('merges Anomaly (#F97316) and Insider Buy (#EAB308) markers into a single ascending setMarkers call', async () => {
+    const liveTickHandlerRef = createRef<((msg: WsCandleMessage) => void) | null>();
+    const anomalies: AnomalyEventDTO[] = [
+      {
+        id: 'anom-2',
+        detected_at: 1797163265, // aligns to 1797163260 on 1m
+        symbol: 'AAPL',
+        anomaly_type: 'VOLUME_SPIKE',
+        severity: 'CRITICAL',
+        z_score: '5.1000',
+        metric_value: '900.00000000',
+        baseline_mean: '100.00000000',
+        baseline_std: '156.86274510',
+        metadata: {},
+        delivery_status: 'SENT',
+      },
+    ];
+    const insiderTransactions: SecForm4TransactionDTO[] = [
+      {
+        id: 'sec-buy-1',
+        accession_number: '0000320193-26-000020',
+        transaction_index: 0,
+        symbol: 'AAPL',
+        cik: '0000320193',
+        insider_name: 'COOK TIMOTHY D',
+        insider_title: 'CEO',
+        is_director: true,
+        is_officer: true,
+        is_amendment: false,
+        is_derivative: false,
+        transaction_code: 'P',
+        transaction_date: '2026-12-13', // earliest loaded bar on 2026-12-13 is 1797163200
+        filing_accepted_at: 1797190245,
+        shares: '2500.00000000',
+        price_per_share: '190.00000000',
+        total_value_usd: '475000.00000000',
+        footnote_text: null,
+        source_url: 'https://www.sec.gov/Archives/edgar/data/320193/000032019326000020/0000320193-26-000020-index.htm',
+      },
+      {
+        id: 'sec-sale-ignored',
+        accession_number: '0000320193-26-000021',
+        transaction_index: 0,
+        symbol: 'AAPL',
+        cik: '0000320193',
+        insider_name: 'MAESTRI LUCA',
+        insider_title: 'CFO',
+        is_director: false,
+        is_officer: true,
+        is_amendment: false,
+        is_derivative: false,
+        transaction_code: 'S',
+        transaction_date: '2026-12-13',
+        filing_accepted_at: 1797190300,
+        shares: '1000.00000000',
+        price_per_share: '190.00000000',
+        total_value_usd: '190000.00000000',
+        footnote_text: null,
+        source_url: 'https://www.sec.gov/Archives/edgar/data/320193/000032019326000021/0000320193-26-000021-index.htm',
+      },
+    ];
+
+    render(
+      <I18nextProvider i18n={i18n}>
+        <CandleChart
+          symbol="AAPL"
+          interval="1m"
+          timezoneMode="UTC"
+          feedStatus="LIVE"
+          liveTickHandlerRef={liveTickHandlerRef}
+          anomalies={anomalies}
+          insiderTransactions={insiderTransactions}
+        />
+      </I18nextProvider>,
+    );
+
+    await waitFor(() => {
+      expect(mockSetMarkers).toHaveBeenLastCalledWith([
+        {
+          time: 1797163200,
+          position: 'belowBar',
+          shape: 'arrowUp',
+          color: '#EAB308',
+          id: 'sec-buy-1',
+        },
+        {
+          time: 1797163260,
+          position: 'aboveBar',
+          shape: 'circle',
+          color: '#F97316',
+          id: 'anom-2',
+        },
+      ]);
+    });
   });
 });

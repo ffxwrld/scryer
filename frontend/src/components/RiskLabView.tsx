@@ -1,7 +1,9 @@
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { usePortfolioRisk } from '../hooks/usePortfolioRisk';
 import type { ApiErrorState } from '../hooks/usePortfolioSummary';
+import { MarketApiError } from '../lib/marketApi';
+import { deletePortfolio } from '../lib/riskApi';
 import type { TimezoneMode } from '../types/market';
 import type { PortfolioSummaryResponse } from '../types/portfolio';
 import type { PortfolioListItemDTO } from '../types/risk';
@@ -24,6 +26,7 @@ export interface RiskLabViewProps {
   onSelectPortfolio: (portfolioId: string) => void;
   onRefreshPortfolios: () => void;
   onPortfolioImported: (portfolioId: string) => void;
+  onPortfolioDeleted?: (portfolioId: string) => void;
 }
 
 const MAX_SEED = 2_147_483_647;
@@ -38,6 +41,7 @@ export function RiskLabView({
   onSelectPortfolio,
   onRefreshPortfolios,
   onPortfolioImported,
+  onPortfolioDeleted,
 }: RiskLabViewProps) {
   const { t } = useTranslation();
 
@@ -46,6 +50,8 @@ export function RiskLabView({
   const [seedInput, setSeedInput] = useState<string>('42');
   const [appliedSeed, setAppliedSeed] = useState<number | null>(42);
   const [seedError, setSeedError] = useState<string | null>(null);
+  const [deletingPortfolio, setDeletingPortfolio] = useState<boolean>(false);
+  const [deleteError, setDeleteError] = useState<ApiErrorState | null>(null);
 
   const effectivePortfolioId = activePortfolioId ?? portfolios[0]?.id ?? null;
   const activePortfolio =
@@ -53,6 +59,34 @@ export function RiskLabView({
   const baseCurrency = summary?.base_currency ?? activePortfolio?.base_currency ?? 'PLN';
 
   const riskState = usePortfolioRisk(effectivePortfolioId, appliedSeed);
+
+  useEffect(() => {
+    setDeleteError(null);
+  }, [effectivePortfolioId]);
+
+  const handleDeletePortfolio = async (portfolioId: string) => {
+    if (deletingPortfolio) {
+      return;
+    }
+    setDeletingPortfolio(true);
+    setDeleteError(null);
+    try {
+      await deletePortfolio(portfolioId);
+      setDeletingPortfolio(false);
+      if (onPortfolioDeleted) {
+        onPortfolioDeleted(portfolioId);
+      } else {
+        onRefreshPortfolios();
+      }
+    } catch (err: unknown) {
+      setDeletingPortfolio(false);
+      if (err instanceof MarketApiError) {
+        setDeleteError({ code: err.errorCode, meta: err.meta });
+      } else {
+        setDeleteError({ code: 'ERR_UNKNOWN', meta: {} });
+      }
+    }
+  };
 
   const handleApplySeed = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -88,10 +122,31 @@ export function RiskLabView({
         portfolios={portfolios}
         activePortfolioId={effectivePortfolioId}
         loading={portfoliosLoading}
+        deleting={deletingPortfolio}
         onSelectPortfolio={onSelectPortfolio}
         onOpenImportModal={() => setImportModalOpen(true)}
         onRefreshPortfolios={onRefreshPortfolios}
+        onDeletePortfolio={(portfolioId) => {
+          void handleDeletePortfolio(portfolioId);
+        }}
       />
+
+      {deleteError && (
+        <div
+          role="alert"
+          data-testid="portfolio-delete-error-banner"
+          className="flex items-center justify-between border-b border-down/40 bg-down-tint px-3 py-1.5 text-xs text-down"
+        >
+          <span>{t(`errors.${deleteError.code}`, { defaultValue: t('errors.ERR_UNKNOWN') })}</span>
+          <button
+            type="button"
+            onClick={() => setDeleteError(null)}
+            className="btn-terminal rounded-xs border border-down/50 bg-surface px-2 py-0.5 text-xs font-medium text-text-primary"
+          >
+            {t('risk.selector.deleteDismissBtn')}
+          </button>
+        </div>
+      )}
 
       {portfoliosError && (
         <div

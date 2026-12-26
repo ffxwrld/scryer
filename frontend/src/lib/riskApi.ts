@@ -2,6 +2,7 @@ import type { ApiErrorPayload } from '../types/market';
 import type { PortfolioSummaryResponse } from '../types/portfolio';
 import type {
   CsvImportResponse,
+  PortfolioDeleteResponse,
   PortfolioListResponse,
   PortfolioRiskResponse,
   RebalanceRequest,
@@ -9,6 +10,7 @@ import type {
   StressTestRequest,
   StressTestResponse,
 } from '../types/risk';
+import { getAccessToken, refreshAccessToken } from './authTokenStore';
 import { MarketApiError } from './marketApi';
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? '';
@@ -29,18 +31,26 @@ async function parseRiskErrorResponse(response: Response): Promise<MarketApiErro
   return new MarketApiError('ERR_HTTP_ERROR', { status: response.status }, response.status);
 }
 
-async function requestJson<T>(
+async function executeFetch(
   url: string,
-  options: RequestInit & { signal?: AbortSignal } = {},
-): Promise<T> {
-  let response: Response;
+  options: RequestInit & { signal?: AbortSignal },
+  token: string | null,
+): Promise<Response> {
+  const headers = new Headers(options.headers);
+  if (!headers.has('Accept')) {
+    headers.set('Accept', 'application/json');
+  }
+  if (token) {
+    headers.set('Authorization', `Bearer ${token}`);
+  } else {
+    headers.delete('Authorization');
+  }
+
   try {
-    response = await fetch(url, {
+    return await fetch(url, {
       ...options,
-      headers: {
-        Accept: 'application/json',
-        ...options.headers,
-      },
+      credentials: 'include',
+      headers,
     });
   } catch (err) {
     if (err instanceof DOMException && err.name === 'AbortError') {
@@ -48,12 +58,33 @@ async function requestJson<T>(
     }
     throw new MarketApiError('ERR_NETWORK', {});
   }
+}
 
-  if (!response.ok) {
-    throw await parseRiskErrorResponse(response);
+async function requestJson<T>(
+  url: string,
+  options: RequestInit & { signal?: AbortSignal } = {},
+): Promise<T> {
+  const initialToken = getAccessToken();
+  const response = await executeFetch(url, options, initialToken);
+
+  if (response.ok) {
+    return (await response.json()) as T;
   }
 
-  return (await response.json()) as T;
+  const parsedError = await parseRiskErrorResponse(response);
+
+  if (response.status === 401 && parsedError.errorCode === 'ERR_INVALID_ACCESS_TOKEN') {
+    const refreshedToken = await refreshAccessToken();
+    if (refreshedToken) {
+      const retryResponse = await executeFetch(url, options, refreshedToken);
+      if (retryResponse.ok) {
+        return (await retryResponse.json()) as T;
+      }
+      throw await parseRiskErrorResponse(retryResponse);
+    }
+  }
+
+  throw parsedError;
 }
 
 export function fetchPortfolios(signal?: AbortSignal): Promise<PortfolioListResponse> {
@@ -131,6 +162,17 @@ export function importPortfolioCsv(
   return requestJson<CsvImportResponse>(`${API_BASE}/api/v1/portfolio/import/csv`, {
     method: 'POST',
     body: formData,
+    signal,
+  });
+}
+
+export function deletePortfolio(
+  portfolioId: string,
+  signal?: AbortSignal,
+): Promise<PortfolioDeleteResponse> {
+  const encodedId = encodeURIComponent(portfolioId);
+  return requestJson<PortfolioDeleteResponse>(`${API_BASE}/api/v1/portfolio/${encodedId}`, {
+    method: 'DELETE',
     signal,
   });
 }

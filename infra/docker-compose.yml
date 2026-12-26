@@ -63,6 +63,11 @@ services:
       DATABASE_URL: ${DATABASE_URL:-postgresql+asyncpg://scryer:scryer_dev_change_me@timescaledb:5432/scryer}
       REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173,http://localhost:8080,http://127.0.0.1:8080}
+      TRUST_PROXY_HEADERS: ${TRUST_PROXY_HEADERS:-false}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-scryer_dev_jwt_secret_change_me_min_32_chars_0000}
+      LLM_BASE_URL: ${LLM_BASE_URL:-https://generativelanguage.googleapis.com/v1beta/openai}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-gemini-2.5-flash}
     ports:
       - "127.0.0.1:8000:8000"
     depends_on:

@@ -23,7 +23,39 @@
     "toggleIntelPanel": "Toggle intelligence panel",
     "collapseIntelPanel": "Collapse intelligence panel",
     "expandIntelPanel": "Expand intelligence panel",
-    "change24hLabel": "Session"
+    "change24hLabel": "Session",
+    "signIn": "Sign In",
+    "signOut": "Sign Out",
+    "adminBadge": "ADMIN"
+  },
+  "auth": {
+    "loginTitle": "Sign In to Scryer",
+    "registerTitle": "Create Account",
+    "closeAria": "Close authentication modal",
+    "tabsAriaLabel": "Authentication mode",
+    "tabs": {
+      "login": "Sign In",
+      "register": "Create Account"
+    },
+    "emailLabel": "Email",
+    "emailPlaceholder": "you@example.com",
+    "passwordLabel": "Password",
+    "passwordPlaceholder": "Enter password",
+    "newPasswordPlaceholder": "Minimum 8 characters",
+    "confirmPasswordLabel": "Confirm Password",
+    "confirmPasswordPlaceholder": "Re-enter password",
+    "cancelBtn": "Cancel",
+    "submitLogin": "Sign In",
+    "submitRegister": "Create Account",
+    "submittingLogin": "Signing in…",
+    "submittingRegister": "Creating account…",
+    "demoReassurance": "Open Demo Mode remains available without an account. Signing in keeps your imported portfolios private.",
+    "validation": {
+      "invalidEmail": "Enter a valid email address.",
+      "passwordRequired": "Enter your password.",
+      "passwordMinLength": "Password must be at least 8 characters.",
+      "passwordsMismatch": "Passwords do not match."
+    }
   },
   "chart": {
     "loading": "Loading market history…",
@@ -110,6 +142,7 @@
     "tabs": {
       "watchlist": "Watchlist",
       "fx": "FX",
+      "anomalies": "Anomalies",
       "sec": "SEC",
       "ai": "AI"
     },
@@ -183,7 +216,106 @@
     "workers": {
       "binance_ws": "Binance Spot WS",
       "equity_feed": "Equity Feed",
-      "nbp_fx": "NBP FX Rates"
+      "nbp_fx": "NBP FX Rates",
+      "anomaly_engine": "Anomaly Engine",
+      "alert_dispatcher": "Alert Dispatcher",
+      "sec_edgar": "SEC EDGAR Form 4"
+    }
+  },
+  "anomalies": {
+    "title": "Anomaly Feed",
+    "subtitle": "24/7 statistical & portfolio alerts",
+    "tableAriaLabel": "Detected market and portfolio anomalies",
+    "loading": "Loading anomaly stream…",
+    "retry": "Retry",
+    "emptyTitle": "No anomalies detected",
+    "emptySubtitle": "Monitoring closed candles (|Z| > 3) and portfolio drawdown/concentration limits.",
+    "emptyFiltered": "No anomalies match the active filters.",
+    "resetFilters": "Reset filters",
+    "wsStatus": {
+      "live": "STREAM LIVE",
+      "reconnecting": "RECONNECTING"
+    },
+    "filters": {
+      "severityLabel": "Severity",
+      "severityAria": "Filter anomalies by severity",
+      "symbolLabel": "Symbol",
+      "symbolAria": "Filter anomalies by symbol",
+      "all": "ALL",
+      "activeSymbol": "{{symbol}}"
+    },
+    "types": {
+      "VOLUME_SPIKE": "Volume Spike",
+      "PRICE_MOVE": "Price Move",
+      "PORTFOLIO_DRAWDOWN": "Portfolio Drawdown",
+      "WEIGHT_DRIFT": "Weight Drift"
+    },
+    "severity": {
+      "MEDIUM": "MEDIUM",
+      "HIGH": "HIGH",
+      "CRITICAL": "CRITICAL"
+    },
+    "delivery": {
+      "PENDING": "PENDING",
+      "SENT": "SENT",
+      "SKIPPED": "SKIPPED",
+      "FAILED": "FAILED"
+    },
+    "labels": {
+      "zScore": "Z {{value}}",
+      "metric": "Metric",
+      "baseline": "Mean",
+      "portfolioSymbol": "PORTFOLIO",
+      "switchToSymbol": "Switch chart to {{symbol}}",
+      "directionUp": "UP",
+      "directionDown": "DOWN"
+    }
+  },
+  "sec": {
+    "title": "SEC Form 4 Radar",
+    "clustersTitle": "Cluster-Buy Signals",
+    "filingsTitle": "Recent Form 4 Filings",
+    "tableAriaLabel": "Recent SEC Form 4 insider filings",
+    "clustersAriaLabel": "Detected insider cluster-buy signals",
+    "loading": "Loading SEC Form 4 radar…",
+    "retry": "Retry",
+    "refresh": "Refresh",
+    "emptyClusters": "No cluster-buy signals in the active window (≥{{minInsiders}} insiders, ≥{{minValue}} within {{windowDays}}d).",
+    "emptyTitle": "No SEC Form 4 filings",
+    "emptySubtitle": "Monitoring Form 4 & 4/A filings for tracked US equities.",
+    "emptyFiltered": "No Form 4 filings match the active filters.",
+    "resetFilters": "Reset filters",
+    "filters": {
+      "codeLabel": "Type",
+      "codeAria": "Filter filings by transaction type",
+      "symbolLabel": "Symbol",
+      "symbolAria": "Filter filings by symbol",
+      "all": "ALL",
+      "buysOnly": "Buys (P)",
+      "activeSymbol": "{{symbol}}"
+    },
+    "codes": {
+      "P": "P · Buy",
+      "S": "S · Sale",
+      "A": "A · Award",
+      "M": "M · Exercise",
+      "F": "F · Tax",
+      "G": "G · Gift"
+    },
+    "labels": {
+      "insidersCount": "{{count}} insiders",
+      "txCount": "{{count}} tx",
+      "shares": "Shares",
+      "price": "Price",
+      "totalValue": "Value",
+      "tradeDate": "Trade",
+      "acceptedAt": "Filed",
+      "amendmentBadge": "4/A",
+      "derivativeBadge": "DERIV",
+      "footnotePrice": "Footnote price",
+      "externalLink": "SEC Filing",
+      "externalLinkAria": "Open SEC EDGAR Form 4 filing for {{symbol}} ({{accession}}) in a new tab",
+      "switchToSymbol": "Switch chart to {{symbol}}"
     }
   },
   "risk": {
@@ -202,6 +334,12 @@
       "txCount": "{{value}} tx",
       "importCsvBtn": "Import CSV",
       "refreshBtn": "Refresh",
+      "deleteBtn": "Delete",
+      "deletingBtn": "Deleting…",
+      "deleteConfirmPrompt": "Delete this portfolio?",
+      "deleteConfirmBtn": "Confirm",
+      "deleteCancelBtn": "Cancel",
+      "deleteDismissBtn": "Dismiss",
       "brokers": {
         "demo": "DEMO",
         "xtb": "XTB",
@@ -374,6 +512,60 @@
       "fixErrorsHint": "Fix row errors in your CSV and re-run validation before saving."
     }
   },
+  "research": {
+    "title": "Bull vs. Bear AI Brief",
+    "emptyTitle": "No cached brief for {{symbol}}",
+    "emptySubtitle": "Generate an evidence-backed Bull vs. Bear analysis grounded in market metrics, anomalies, and SEC filings.",
+    "generateBtn": "Generate Brief",
+    "generatingBtn": "Generating…",
+    "refreshBtn": "Refresh Brief",
+    "loading": "Checking cached research brief…",
+    "generatingStatus": "Synthesizing verified evidence for {{symbol}}…",
+    "retry": "Retry",
+    "cachedBadge": "CACHED",
+    "liveBadge": "FRESH",
+    "generatedAt": "Generated",
+    "modelLabel": "Model",
+    "rejectedClaims": "{{count}} unverified claims filtered",
+    "disclaimer": "Decision-support only — not investment advice. Claims are strictly grounded in the verified sources below and may omit broader market context.",
+    "modes": {
+      "AI_VERIFIED": "AI VERIFIED",
+      "EVIDENCE_ONLY": "EVIDENCE ONLY"
+    },
+    "reasons": {
+      "LLM_NOT_CONFIGURED": "LLM API key is not configured. Displaying verified evidence sources only.",
+      "LLM_DAILY_BUDGET_EXCEEDED": "Daily AI research budget reached. Displaying verified evidence sources only.",
+      "LLM_CIRCUIT_OPEN": "AI provider circuit breaker is temporarily open. Displaying verified evidence sources only.",
+      "LLM_UPSTREAM_UNAVAILABLE": "AI provider is temporarily unavailable. Displaying verified evidence sources only.",
+      "LLM_INVALID_OUTPUT": "AI output failed citation verification. Displaying verified evidence sources only.",
+      "NO_EVIDENCE_SOURCES": "No verified market, anomaly, or SEC evidence sources are currently available for {{symbol}}."
+    },
+    "bullTitle": "Bull Case",
+    "bearTitle": "Bear Case",
+    "insufficientBull": "Insufficient verified evidence to support a Bull claim.",
+    "insufficientBear": "Insufficient verified evidence to support a Bear claim.",
+    "confidence": {
+      "high": "HIGH",
+      "medium": "MEDIUM",
+      "low": "LOW"
+    },
+    "confidenceAria": "Claim confidence: {{level}}",
+    "citationAria": "Inspect verified source {{sourceId}}",
+    "sourcesTitle": "Verified Sources",
+    "sourcesEmpty": "No verified evidence sources attached.",
+    "expandSources": "Show sources ({{count}})",
+    "collapseSources": "Hide sources ({{count}})",
+    "sourceTypes": {
+      "market_metrics": "Market Metrics",
+      "anomaly_event": "Anomaly",
+      "sec_cluster": "SEC Cluster",
+      "sec_form4": "SEC Form 4",
+      "sec_filing": "SEC Filing"
+    },
+    "secLink": "SEC Filing",
+    "secLinkAria": "Open SEC EDGAR filing {{sourceId}} in a new tab",
+    "accessionLabel": "Accession"
+  },
   "warnings": {
     "WARN_FX_FALLBACK_LATEST": "Historical NBP FX rate unavailable for one or more dates; used latest available NBP rate."
   },
@@ -384,6 +576,9 @@
     "ERR_PORTFOLIO_NOT_FOUND": "Portfolio was not found.",
     "ERR_FX_RATE_UNAVAILABLE": "Required FX rate ({{pair}}) is not available yet.",
     "ERR_MARKET_DATA_UNAVAILABLE": "Market price data is not available yet for {{symbols}}.",
+    "ERR_BRIEF_NOT_CACHED": "No cached AI brief found for {{symbol}}.",
+    "ERR_RESEARCH_RATE_LIMITED": "Research rate limit reached. Try again in {{seconds}}s.",
+    "ERR_BRIEF_GENERATION_IN_PROGRESS": "Brief generation for {{symbol}} is already in progress.",
     "ERR_STRESS_INVALID_CUSTOM_SHOCKS": "Invalid stress-test shock parameters or out-of-bounds percentage.",
     "ERR_REBALANCE_INVALID_DEPOSIT": "Deposit amount must be at least 0.01 in base currency.",
     "ERR_REBALANCE_INVALID_WEIGHTS": "Target weights must be valid non-negative percentages summing to exactly 100.00%.",
@@ -411,6 +606,24 @@
     "ERR_EQUITY_FEED_FETCH_FAILED": "All equity feed symbols failed to sync.",
     "ERR_EQUITY_WORKER_FAILED": "Equity feed worker terminated unexpectedly.",
     "ERR_NBP_FX_FETCH_FAILED": "NBP FX rate fetch failed.",
-    "ERR_NBP_FX_WORKER_FAILED": "NBP FX worker terminated unexpectedly."
+    "ERR_NBP_FX_WORKER_FAILED": "NBP FX worker terminated unexpectedly.",
+    "ERR_ANOMALY_ENGINE_FAILED": "Anomaly engine worker terminated unexpectedly.",
+    "ERR_ALERT_DISPATCHER_FAILED": "Alert dispatcher worker terminated unexpectedly.",
+    "ERR_SEC_USER_AGENT_INVALID": "SEC EDGAR User-Agent configuration is invalid.",
+    "ERR_SEC_FETCH_FAILED": "SEC EDGAR filing synchronization failed.",
+    "ERR_SEC_WORKER_FAILED": "SEC EDGAR worker terminated unexpectedly.",
+    "ERR_SEC_RATE_LIMITED": "SEC EDGAR rate limit exceeded.",
+    "ERR_INVALID_CREDENTIALS": "Invalid email or password.",
+    "ERR_EMAIL_ALREADY_REGISTERED": "An account with this email is already registered.",
+    "ERR_AUTHENTICATION_REQUIRED": "Sign in to perform this action.",
+    "ERR_INVALID_ACCESS_TOKEN": "Your session token expired or is invalid. Please sign in again.",
+    "ERR_INVALID_REFRESH_TOKEN": "Session could not be verified. Please sign in again.",
+    "ERR_REFRESH_TOKEN_EXPIRED": "Your session has expired. Please sign in again.",
+    "ERR_REFRESH_TOKEN_REUSED": "Session security alert: refresh token reuse detected. Please sign in again.",
+    "ERR_ACCOUNT_DISABLED": "This account is disabled.",
+    "ERR_AUTH_RATE_LIMITED": "Too many authentication attempts. Try again in {{seconds}}s.",
+    "ERR_FORBIDDEN": "You do not have permission to access this resource.",
+    "ERR_ADMIN_REQUIRED": "Administrator privileges are required.",
+    "ERR_DEMO_PORTFOLIO_PROTECTED": "The shared Demo Portfolio cannot be deleted."
   }
 }

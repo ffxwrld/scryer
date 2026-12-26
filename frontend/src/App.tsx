@@ -1,5 +1,10 @@
 import { TerminalShell } from './components/TerminalShell';
+import { AuthProvider } from './contexts/AuthContext';
 
 export function App() {
-  return <TerminalShell />;
+  return (
+    <AuthProvider>
+      <TerminalShell />
+    </AuthProvider>
+  );
 }

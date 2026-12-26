@@ -23,7 +23,39 @@
     "toggleIntelPanel": "Przełącz panel wywiadu",
     "collapseIntelPanel": "Zwiń panel wywiadu",
     "expandIntelPanel": "Rozwiń panel wywiadu",
-    "change24hLabel": "Sesja"
+    "change24hLabel": "Sesja",
+    "signIn": "Zaloguj",
+    "signOut": "Wyloguj",
+    "adminBadge": "ADMIN"
+  },
+  "auth": {
+    "loginTitle": "Zaloguj się do Scryer",
+    "registerTitle": "Utwórz konto",
+    "closeAria": "Zamknij okno logowania",
+    "tabsAriaLabel": "Tryb uwierzytelniania",
+    "tabs": {
+      "login": "Logowanie",
+      "register": "Rejestracja"
+    },
+    "emailLabel": "E-mail",
+    "emailPlaceholder": "twoj@adres.pl",
+    "passwordLabel": "Hasło",
+    "passwordPlaceholder": "Wpisz hasło",
+    "newPasswordPlaceholder": "Minimum 8 znaków",
+    "confirmPasswordLabel": "Potwierdź hasło",
+    "confirmPasswordPlaceholder": "Powtórz hasło",
+    "cancelBtn": "Anuluj",
+    "submitLogin": "Zaloguj się",
+    "submitRegister": "Utwórz konto",
+    "submittingLogin": "Logowanie…",
+    "submittingRegister": "Tworzenie konta…",
+    "demoReassurance": "Otwarty tryb Demo pozostaje dostępny bez konta. Logowanie pozwala zachować prywatne portfele.",
+    "validation": {
+      "invalidEmail": "Podaj poprawny adres e-mail.",
+      "passwordRequired": "Wpisz hasło.",
+      "passwordMinLength": "Hasło musi mieć co najmniej 8 znaków.",
+      "passwordsMismatch": "Hasła nie są identyczne."
+    }
   },
   "chart": {
     "loading": "Ładowanie historii rynku…",
@@ -110,6 +142,7 @@
     "tabs": {
       "watchlist": "Obserwowane",
       "fx": "FX",
+      "anomalies": "Anomalie",
       "sec": "SEC",
       "ai": "AI"
     },
@@ -183,7 +216,106 @@
     "workers": {
       "binance_ws": "Binance Spot WS",
       "equity_feed": "Dane Akcji",
-      "nbp_fx": "Kursy FX NBP"
+      "nbp_fx": "Kursy FX NBP",
+      "anomaly_engine": "Silnik Anomalii",
+      "alert_dispatcher": "Dyspozytor Alertów",
+      "sec_edgar": "SEC EDGAR Form 4"
+    }
+  },
+  "anomalies": {
+    "title": "Strumień Anomalii",
+    "subtitle": "Alerty statystyczne i portfelowe 24/7",
+    "tableAriaLabel": "Wykryte anomalie rynkowe i portfelowe",
+    "loading": "Ładowanie strumienia anomalii…",
+    "retry": "Ponów",
+    "emptyTitle": "Brak wykrytych anomalii",
+    "emptySubtitle": "Monitorowanie zamkniętych świec (|Z| > 3) oraz limitów obsunięcia i koncentracji portfela.",
+    "emptyFiltered": "Brak anomalii spełniających wybrane filtry.",
+    "resetFilters": "Resetuj filtry",
+    "wsStatus": {
+      "live": "NA ŻYWO",
+      "reconnecting": "ŁĄCZENIE"
+    },
+    "filters": {
+      "severityLabel": "Waga",
+      "severityAria": "Filtruj anomalie według wagi",
+      "symbolLabel": "Symbol",
+      "symbolAria": "Filtruj anomalie według symbolu",
+      "all": "WSZYSTKIE",
+      "activeSymbol": "{{symbol}}"
+    },
+    "types": {
+      "VOLUME_SPIKE": "Skok Wolumenu",
+      "PRICE_MOVE": "Ruch Ceny",
+      "PORTFOLIO_DRAWDOWN": "Obsunięcie Portfela",
+      "WEIGHT_DRIFT": "Dryf Wagi"
+    },
+    "severity": {
+      "MEDIUM": "ŚREDNIA",
+      "HIGH": "WYSOKA",
+      "CRITICAL": "KRYTYCZNA"
+    },
+    "delivery": {
+      "PENDING": "OCZEKUJE",
+      "SENT": "WYSŁANO",
+      "SKIPPED": "POMINIĘTO",
+      "FAILED": "BŁĄD"
+    },
+    "labels": {
+      "zScore": "Z {{value}}",
+      "metric": "Wartość",
+      "baseline": "Średnia",
+      "portfolioSymbol": "PORTFEL",
+      "switchToSymbol": "Przełącz wykres na {{symbol}}",
+      "directionUp": "W GÓRĘ",
+      "directionDown": "W DÓŁ"
+    }
+  },
+  "sec": {
+    "title": "Radar SEC Form 4",
+    "clustersTitle": "Sygnały Klastrów Zakupowych",
+    "filingsTitle": "Ostatnie Zgłoszenia Form 4",
+    "tableAriaLabel": "Ostatnie zgłoszenia transakcji insiderów SEC Form 4",
+    "clustersAriaLabel": "Wykryte klastry zakupowe insiderów",
+    "loading": "Ładowanie radaru SEC Form 4…",
+    "retry": "Ponów",
+    "refresh": "Odśwież",
+    "emptyClusters": "Brak klastrów zakupowych w aktywnym oknie (≥{{minInsiders}} insiderów, ≥{{minValue}} w {{windowDays}}d).",
+    "emptyTitle": "Brak zgłoszeń SEC Form 4",
+    "emptySubtitle": "Monitorowanie zgłoszeń Form 4 i 4/A dla śledzonych akcji US.",
+    "emptyFiltered": "Brak zgłoszeń Form 4 spełniających wybrane filtry.",
+    "resetFilters": "Resetuj filtry",
+    "filters": {
+      "codeLabel": "Typ",
+      "codeAria": "Filtruj zgłoszenia według typu transakcji",
+      "symbolLabel": "Symbol",
+      "symbolAria": "Filtruj zgłoszenia według symbolu",
+      "all": "WSZYSTKIE",
+      "buysOnly": "Zakupy (P)",
+      "activeSymbol": "{{symbol}}"
+    },
+    "codes": {
+      "P": "P · Kupno",
+      "S": "S · Sprzedaż",
+      "A": "A · Przyznanie",
+      "M": "M · Wykonanie",
+      "F": "F · Podatek",
+      "G": "G · Darowizna"
+    },
+    "labels": {
+      "insidersCount": "{{count}} insiderów",
+      "txCount": "{{count}} trans.",
+      "shares": "Akcje",
+      "price": "Cena",
+      "totalValue": "Wartość",
+      "tradeDate": "Trans.",
+      "acceptedAt": "Złożono",
+      "amendmentBadge": "4/A",
+      "derivativeBadge": "DERYW.",
+      "footnotePrice": "Cena w przypisie",
+      "externalLink": "Plik SEC",
+      "externalLinkAria": "Otwórz zgłoszenie SEC EDGAR Form 4 dla {{symbol}} ({{accession}}) w nowej karcie",
+      "switchToSymbol": "Przełącz wykres na {{symbol}}"
     }
   },
   "risk": {
@@ -202,6 +334,12 @@
       "txCount": "{{value}} transakcji",
       "importCsvBtn": "Importuj CSV",
       "refreshBtn": "Odśwież",
+      "deleteBtn": "Usuń",
+      "deletingBtn": "Usuwanie…",
+      "deleteConfirmPrompt": "Usunąć ten portfel?",
+      "deleteConfirmBtn": "Potwierdź",
+      "deleteCancelBtn": "Anuluj",
+      "deleteDismissBtn": "Zamknij",
       "brokers": {
         "demo": "DEMO",
         "xtb": "XTB",
@@ -374,6 +512,60 @@
       "fixErrorsHint": "Popraw błędne wiersze w pliku CSV i ponów walidację przed zapisem."
     }
   },
+  "research": {
+    "title": "Analiza AI: Byk vs. Niedźwiedź",
+    "emptyTitle": "Brak zapisanej analizy dla {{symbol}}",
+    "emptySubtitle": "Wygeneruj analizę Byk vs. Niedźwiedź opartą na danych rynkowych, anomaliach i zgłoszeniach SEC.",
+    "generateBtn": "Generuj analizę",
+    "generatingBtn": "Generowanie…",
+    "refreshBtn": "Odśwież analizę",
+    "loading": "Sprawdzanie zapisanej analizy…",
+    "generatingStatus": "Synteza zweryfikowanych dowodów dla {{symbol}}…",
+    "retry": "Ponów",
+    "cachedBadge": "CACHE",
+    "liveBadge": "ŚWIEŻA",
+    "generatedAt": "Wygenerowano",
+    "modelLabel": "Model",
+    "rejectedClaims": "Odfiltrowano {{count}} niezweryfikowanych tez",
+    "disclaimer": "Wyłącznie wsparcie decyzyjne — to nie jest porada inwestycyjna. Tezy są ściśle oparte na poniższych zweryfikowanych źródłach i mogą pomijać szerszy kontekst rynkowy.",
+    "modes": {
+      "AI_VERIFIED": "AI ZWERYFIKOWANE",
+      "EVIDENCE_ONLY": "TYLKO DOWODY"
+    },
+    "reasons": {
+      "LLM_NOT_CONFIGURED": "Klucz API LLM nie jest skonfigurowany. Wyświetlono wyłącznie zweryfikowane źródła.",
+      "LLM_DAILY_BUDGET_EXCEEDED": "Osiągnięto dzienny limit budżetu AI. Wyświetlono wyłącznie zweryfikowane źródła.",
+      "LLM_CIRCUIT_OPEN": "Wyłącznik awaryjny dostawcy AI jest chwilowo otwarty. Wyświetlono wyłącznie zweryfikowane źródła.",
+      "LLM_UPSTREAM_UNAVAILABLE": "Dostawca AI jest chwilowo niedostępny. Wyświetlono wyłącznie zweryfikowane źródła.",
+      "LLM_INVALID_OUTPUT": "Odpowiedź AI nie przeszła weryfikacji cytowań. Wyświetlono wyłącznie zweryfikowane źródła.",
+      "NO_EVIDENCE_SOURCES": "Brak zweryfikowanych źródeł rynkowych, anomalii lub zgłoszeń SEC dla {{symbol}}."
+    },
+    "bullTitle": "Teza Wzrostowa (Bull)",
+    "bearTitle": "Teza Spadkowa (Bear)",
+    "insufficientBull": "Niewystarczające zweryfikowane dowody dla tezy wzrostowej.",
+    "insufficientBear": "Niewystarczające zweryfikowane dowody dla tezy spadkowej.",
+    "confidence": {
+      "high": "WYSOKA",
+      "medium": "ŚREDNIA",
+      "low": "NISKA"
+    },
+    "confidenceAria": "Pewność tezy: {{level}}",
+    "citationAria": "Pokaż zweryfikowane źródło {{sourceId}}",
+    "sourcesTitle": "Zweryfikowane Źródła",
+    "sourcesEmpty": "Brak przypisanych zweryfikowanych źródeł.",
+    "expandSources": "Pokaż źródła ({{count}})",
+    "collapseSources": "Ukryj źródła ({{count}})",
+    "sourceTypes": {
+      "market_metrics": "Metryki Rynku",
+      "anomaly_event": "Anomalia",
+      "sec_cluster": "Klaster SEC",
+      "sec_form4": "SEC Form 4",
+      "sec_filing": "Raport SEC"
+    },
+    "secLink": "Plik SEC",
+    "secLinkAria": "Otwórz zgłoszenie SEC EDGAR {{sourceId}} w nowej karcie",
+    "accessionLabel": "Numer zgłoszenia"
+  },
   "warnings": {
     "WARN_FX_FALLBACK_LATEST": "Brak historycznego kursu NBP dla jednej lub więcej dat; użyto najnowszego dostępnego kursu NBP."
   },
@@ -384,6 +576,9 @@
     "ERR_PORTFOLIO_NOT_FOUND": "Nie znaleziono portfela.",
     "ERR_FX_RATE_UNAVAILABLE": "Wymagany kurs FX ({{pair}}) nie jest jeszcze dostępny.",
     "ERR_MARKET_DATA_UNAVAILABLE": "Dane cenowe dla {{symbols}} nie są jeszcze dostępne.",
+    "ERR_BRIEF_NOT_CACHED": "Brak zapisanej analizy AI dla {{symbol}}.",
+    "ERR_RESEARCH_RATE_LIMITED": "Przekroczono limit generowania analiz. Spróbuj ponownie za {{seconds}}s.",
+    "ERR_BRIEF_GENERATION_IN_PROGRESS": "Generowanie analizy dla {{symbol}} jest już w toku.",
     "ERR_STRESS_INVALID_CUSTOM_SHOCKS": "Nieprawidłowe parametry szoków stress-testu lub wartość spoza zakresu.",
     "ERR_REBALANCE_INVALID_DEPOSIT": "Kwota wpłaty musi wynosić co najmniej 0,01 w walucie bazowej.",
     "ERR_REBALANCE_INVALID_WEIGHTS": "Wagi docelowe muszą być nieujemne i sumować się dokładnie do 100,00%.",
@@ -411,6 +606,24 @@
     "ERR_EQUITY_FEED_FETCH_FAILED": "Synchronizacja wszystkich symboli akcji nie powiodła się.",
     "ERR_EQUITY_WORKER_FAILED": "Worker danych akcji zakończył pracę niespodziewanie.",
     "ERR_NBP_FX_FETCH_FAILED": "Pobranie kursów FX NBP nie powiodło się.",
-    "ERR_NBP_FX_WORKER_FAILED": "Worker kursów FX NBP zakończył pracę niespodziewanie."
+    "ERR_NBP_FX_WORKER_FAILED": "Worker kursów FX NBP zakończył pracę niespodziewanie.",
+    "ERR_ANOMALY_ENGINE_FAILED": "Worker silnika anomalii zakończył pracę niespodziewanie.",
+    "ERR_ALERT_DISPATCHER_FAILED": "Worker dyspozytora alertów zakończył pracę niespodziewanie.",
+    "ERR_SEC_USER_AGENT_INVALID": "Nieprawidłowa konfiguracja User-Agent dla SEC EDGAR.",
+    "ERR_SEC_FETCH_FAILED": "Synchronizacja zgłoszeń SEC EDGAR nie powiodła się.",
+    "ERR_SEC_WORKER_FAILED": "Worker SEC EDGAR zakończył pracę niespodziewanie.",
+    "ERR_SEC_RATE_LIMITED": "Przekroczono limit zapytań SEC EDGAR.",
+    "ERR_INVALID_CREDENTIALS": "Nieprawidłowy adres e-mail lub hasło.",
+    "ERR_EMAIL_ALREADY_REGISTERED": "Konto z tym adresem e-mail już istnieje.",
+    "ERR_AUTHENTICATION_REQUIRED": "Zaloguj się, aby wykonać tę akcję.",
+    "ERR_INVALID_ACCESS_TOKEN": "Token sesji wygasł lub jest nieprawidłowy. Zaloguj się ponownie.",
+    "ERR_INVALID_REFRESH_TOKEN": "Nie udało się zweryfikować sesji. Zaloguj się ponownie.",
+    "ERR_REFRESH_TOKEN_EXPIRED": "Twoja sesja wygasła. Zaloguj się ponownie.",
+    "ERR_REFRESH_TOKEN_REUSED": "Alert bezpieczeństwa: wykryto ponowne użycie tokenu odświeżania. Zaloguj się ponownie.",
+    "ERR_ACCOUNT_DISABLED": "To konto jest wyłączone.",
+    "ERR_AUTH_RATE_LIMITED": "Zbyt wiele prób logowania lub rejestracji. Spróbuj ponownie za {{seconds}}s.",
+    "ERR_FORBIDDEN": "Brak uprawnień do tego zasobu.",
+    "ERR_ADMIN_REQUIRED": "Wymagane uprawnienia administratora.",
+    "ERR_DEMO_PORTFOLIO_PROTECTED": "Współdzielonego Portfela Demo nie można usunąć."
   }
 }

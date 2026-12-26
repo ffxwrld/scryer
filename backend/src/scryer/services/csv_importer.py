@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from decimal import Decimal, InvalidOperation
 from typing import Any, Literal
+from uuid import UUID
 
 from fastapi import UploadFile
 
@@ -772,6 +773,7 @@ class CsvImporter:
         broker: CsvBroker,
         portfolio_name: str,
         dry_run: bool = True,
+        owner_id: UUID | None = None,
     ) -> CsvImportResponse:
         clean_name = validate_portfolio_name(portfolio_name)
         raw_bytes = await read_upload_bounded(file, self._settings.csv_max_upload_bytes)
@@ -849,13 +851,23 @@ class CsvImporter:
                 )
                 for row, fx_rate in chronological_surviving
             ]
-            created = await self._portfolio_repo.create_imported_portfolio(
-                name=clean_name,
-                base_currency=_BASE_CURRENCY,
-                source_broker=broker,
-                new_instruments=inst_rows,
-                transactions=tx_rows,
-            )
+            if owner_id is None:
+                created = await self._portfolio_repo.create_imported_portfolio(
+                    name=clean_name,
+                    base_currency=_BASE_CURRENCY,
+                    source_broker=broker,
+                    new_instruments=inst_rows,
+                    transactions=tx_rows,
+                )
+            else:
+                created = await self._portfolio_repo.create_imported_portfolio(
+                    name=clean_name,
+                    base_currency=_BASE_CURRENCY,
+                    source_broker=broker,
+                    new_instruments=inst_rows,
+                    transactions=tx_rows,
+                    owner_id=owner_id,
+                )
             created_portfolio_id = str(created.id)
 
         preview = [

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { PanelRightClose, PanelRightOpen } from 'lucide-react';
+import { LogIn, LogOut, PanelRightClose, PanelRightOpen, Shield } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { compareDecimalStrings, formatPercent, formatPrice } from '../lib/formatters';
+import type { AuthUserDTO } from '../types/auth';
 import type { CandleInterval, FeedStatus, InstrumentDTO } from '../types/market';
 
 const INTERVALS: readonly CandleInterval[] = ['1m', '5m', '15m', '1h', '1d'];
@@ -14,9 +15,12 @@ export interface TopBarProps {
   barChangePercent: number | null;
   feedStatus: FeedStatus;
   intelCollapsed: boolean;
+  user?: AuthUserDTO | null;
   onSelectSymbol: (symbol: string) => void;
   onSelectInterval: (interval: CandleInterval) => void;
   onToggleIntel: () => void;
+  onOpenAuthModal?: () => void;
+  onLogout?: () => void;
 }
 
 export function TopBar({
@@ -27,9 +31,12 @@ export function TopBar({
   barChangePercent,
   feedStatus,
   intelCollapsed,
+  user,
   onSelectSymbol,
   onSelectInterval,
   onToggleIntel,
+  onOpenAuthModal,
+  onLogout,
 }: TopBarProps) {
   const { t, i18n } = useTranslation();
   const [flash, setFlash] = useState<'up' | 'down' | null>(null);
@@ -188,6 +195,57 @@ export function TopBar({
             );
           })}
         </div>
+
+        {(user || onOpenAuthModal) && (
+          <>
+            <span className="h-4 w-px shrink-0 bg-border" aria-hidden="true" />
+            {user ? (
+              <div className="flex items-center gap-1.5">
+                <span
+                  data-testid="topbar-user-email"
+                  title={user.email}
+                  className="num-mono hidden max-w-[160px] truncate rounded-xs border border-border bg-canvas px-2 py-1 text-[11px] font-medium text-text-primary md:inline-block"
+                >
+                  {user.email}
+                </span>
+                {user.role === 'admin' && (
+                  <span
+                    data-testid="topbar-admin-badge"
+                    className="inline-flex items-center gap-1 rounded-xs border border-accent/50 bg-accent-tint px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.06em] text-accent"
+                  >
+                    <Shield size={11} strokeWidth={1.75} aria-hidden="true" />
+                    <span>{t('topbar.adminBadge')}</span>
+                  </span>
+                )}
+                {onLogout && (
+                  <button
+                    type="button"
+                    data-testid="topbar-signout-btn"
+                    onClick={onLogout}
+                    aria-label={t('topbar.signOut')}
+                    title={t('topbar.signOut')}
+                    className="btn-terminal hover-surface inline-flex h-7 items-center gap-1 rounded-sm border border-border bg-surface px-2 text-xs font-medium text-text-secondary hover:text-text-primary"
+                  >
+                    <LogOut size={13} strokeWidth={1.75} aria-hidden="true" />
+                    <span className="hidden sm:inline">{t('topbar.signOut')}</span>
+                  </button>
+                )}
+              </div>
+            ) : (
+              onOpenAuthModal && (
+                <button
+                  type="button"
+                  data-testid="topbar-signin-btn"
+                  onClick={onOpenAuthModal}
+                  className="btn-terminal hover-surface inline-flex h-7 items-center gap-1.5 rounded-sm border border-border-strong bg-surface px-2.5 text-xs font-medium text-text-primary hover:border-accent"
+                >
+                  <LogIn size={13} strokeWidth={1.75} className="text-accent" aria-hidden="true" />
+                  <span>{t('topbar.signIn')}</span>
+                </button>
+              )
+            )}
+          </>
+        )}
 
         <button
           type="button"
